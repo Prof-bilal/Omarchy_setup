@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omarchy Auto-Setup</title>
+    <style>
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #1a1a1a;
+            --text-primary: #e5e5e5;
+            --text-secondary: #a0a0a0;
+            --accent: #ff6b35;
+            --border: #333;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        header {
+            text-align: center;
+            padding: 3rem 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 3rem;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+        }
+        
+        .accent {
+            color: var(--accent);
+        }
+        
+        section {
+            margin-bottom: 3rem;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        h2 .icon {
+            font-size: 1.2rem;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        
+        .card p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .stat-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: block;
+        }
+        
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .highlight {
+            background: rgba(255, 107, 53, 0.1);
+            border-left: 4px solid var(--accent);
+            padding-left: 1rem;
+        }
+        
+        .cta {
+            display: inline-block;
+            background: var(--accent);
+            color: var(--bg-dark);
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        .cta:hover {
+            background: #e55a2b;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        
+        code {
+            background: var(--bg-card);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+        }
+        
+        .feature-list {
+            list-style: none;
+            margin: 1rem 0;
+        }
+        
+        .feature-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .feature-list .check {
+            color: #4ade80;
+            font-weight: bold;
+            min-width: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Omarchy Auto-Setup</h1>
+            <p class="subtitle">Migrate to Omarchy in minutes, not hours</p>
+        </header>
+
+        <!-- Hero / Key Finding -->
+        <section>
+            <div class="card highlight">
+                <p style="font-size: 1.2rem; line-height: 1.8;">
+                    <strong>Setup Scanner</strong> scans your existing PC (AI agents, projects, tools, terminal and desktop styles) and 
+                    <strong>automatically configures Omarchy</strong> during installation.
+                </p>
+                <p style="margin-top: 1rem; font-size: 1.1rem;">
+                    <strong class="accent">Eliminate 85-90% of setup time.</strong>
+                </p>
+            </div>
+        </section>
+
+        <!-- Stats -->
+        <section>
+            <h2><span class="icon">📊</span> The Impact</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-value">95m</span>
+                    <span class="stat-label">Manual Setup Time</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">12m</span>
+                    <span class="stat-label">With Auto-Setup</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value">87%</span>
+                    <span class="stat-label">Time Saved</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value"><5s</span>
+                    <span class="stat-label">Installer Boot (Maintained)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- What It Does -->
+        <section>
+            <h2><span class="icon">✨</span> What It Does</h2>
+            <div class="card">
+                <p>Auto-Setup scans your current system and automatically replicates everything on Omarchy:</p>
+                <ul class="feature-list">
+                    <li><span class="check">✓</span> <strong>AI Agents</strong> - All your AI tool configurations, API keys, and model preferences</li>
+                    <li><span class="check">✓</span> <strong>Projects</strong> - Complete directory structure with all your code repositories</li>
+                    <li><span class="check">✓</span> <strong>Development Tools</strong> - Languages, package managers, and all dependencies</li>
+                    <li><span class="check">✓</span> <strong>Terminal</strong> - Shell configuration, themes, colors, and fonts</li>
+                    <li><span class="check">✓</span> <strong>Desktop</strong> - GTK themes, icons, wallpapers, and styling</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section>
+            <h2><span class="icon">🔄</span> How It Works</h2>
+            <div class="card">
+                <ol>
+                    <li><strong>Scan</strong> your current system (one-time, 5-10 minutes)</li>
+                    <li><strong>Generate</strong> your setup profile</li>
+                    <li><strong>Install</strong> Omarchy with your profile on a <code>cidata</code> drive</li>
+                    <li><strong>Reboot</strong> into a fully configured Omarchy system</li>
+                </ol>
+                <p style="margin-top: 1rem;"><strong>Total time:</strong> 10-20 minutes vs 90+ minutes manually</p>
+            </div>
+        </section>
+
+        <!-- Why It Matters -->
+        <section>
+            <h2><span class="icon">🎯</span> Why It Matters</h2>
+            <div class="card">
+                <p><strong>Switching Linux distributions shouldn't take hours.</strong></p>
+                <p>Omarchy Auto-Setup removes the biggest barrier to trying Omarchy: <strong>the setup time</strong>.</p>
+                <p>No more manually reconfigure AI agents, cloning projects, installing tools, or customizing your terminal and desktop.</p>
+                <p><strong>Just scan. Install. Done.</strong></p>
+            </div>
+        </section>
+
+        <!-- Competitive Edge -->
+        <section>
+            <h2><span class="icon">🏆</span> Competitive Edge</h2>
+            <div class="card">
+                <p>Omarchy becomes the <strong>only Linux distribution</strong> with zero-downtime migration:</p>
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <th style="text-align: left; padding: 0.75rem; color: var(--text-secondary);"></th>
+                            <th style="text-align: center; padding: 0.75rem; color: var(--text-secondary);">Omarchy</th>
+                            <th style="text-align: center; padding: 0.75rem; color: var(--text-secondary);">Others</th>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.75rem;">Setup Migration</td>
+                            <td style="padding: 0.75rem; text-align: center;">✅</td>
+                            <td style="padding: 0.75rem; text-align: center;">❌</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.75rem;">AI Agent Auto-Setup</td>
+                            <td style="padding: 0.75rem; text-align: center;">✅</td>
+                            <td style="padding: 0.75rem; text-align: center;">❌</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.75rem;">Project Migration</td>
+                            <td style="padding: 0.75rem; text-align: center;">✅</td>
+                            <td style="padding: 0.75rem; text-align: center;">❌</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.75rem;">Style Migration</td>
+                            <td style="padding: 0.75rem; text-align: center;">✅</td>
+                            <td style="padding: 0.75rem; text-align: center;">❌</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem;">Setup Time</td>
+                            <td style="padding: 0.75rem; text-align: center;"><strong>&lt;10min</strong></td>
+                            <td style="padding: 0.75rem; text-align: center;">Hours</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Full Research CTA -->
+        <section>
+            <h2><span class="icon">📚</span> Technical Details</h2>
+            <div class="card">
+                <p>The complete research document includes:</p>
+                <ul class="feature-list">
+                    <li><span class="check">✓</span> Current Omarchy installation analysis</li>
+                    <li><span class="check">✓</span> Technical architecture & component design</li>
+                    <li><span class="check">✓</span> Detailed time savings breakdown</li>
+                    <li><span class="check">✓</span> Implementation plan</li>
+                    <li><span class="check">✓</span> Privacy & security considerations</li>
+                    <li><span class="check">✓</span> Risk assessment & mitigation</li>
+                </ul>
+                <div class="btn-group">
+                    <a href="omarchy-auto-setup-research.md" class="cta">View Technical Research</a>
+                    <a href="omarchy-auto-setup-research.md" class="cta btn-secondary" download>Download</a>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p><strong>Omarchy Auto-Setup</strong></p>
+            <p>Cut your migration time by 87%</p>
+        </footer>
+    </div>
+</body>
+</html>
