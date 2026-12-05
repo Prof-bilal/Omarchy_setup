@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "setup_profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_os",
+    "hardware",
+    "canonical_apps",
+    "runtimes",
+    "git_repos",
+    "ai_configs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "source_os": {
+      "enum": [
+        "linux",
+        "windows"
+      ]
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gpu_vendor",
+        "display_scale"
+      ],
+      "properties": {
+        "gpu_vendor": {
+          "enum": [
+            "nvidia",
+            "amd",
+            "intel",
+            "unknown"
+          ]
+        },
+        "display_scale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 4
+        }
+      }
+    },
+    "canonical_apps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$"
+      }
+    },
+    "runtimes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "node": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "python": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "go": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "rust": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+        }
+      }
+    },
+    "git_repos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "remote_url",
+          "target_rel_path",
+          "branch",
+          "auth_type"
+        ],
+        "properties": {
+          "remote_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "target_rel_path": {
+            "type": "string",
+            "pattern": "^Projects/[^/\\\\:\\r\\n]+$"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "auth_type": {
+            "enum": [
+              "ssh",
+              "https"
+            ]
+          }
+        }
+      }
+    },
+    "ai_configs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tool",
+          "rel_path"
+        ],
+        "properties": {
+          "tool": {
+            "enum": [
+              "claude",
+              "cursor",
+              "vibe"
+            ]
+          },
+          "rel_path": {
+            "enum": [
+              ".claude.json",
+              ".claude/settings.json",
+              ".cursor/mcp.json",
+              ".vibe/config.toml"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

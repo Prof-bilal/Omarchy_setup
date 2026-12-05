@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "source_os": "windows",
+  "hardware": {"gpu_vendor": "unknown", "display_scale": 1},
+  "canonical_apps": ["git"],
+  "runtimes": {"go": "1.25.0"},
+  "git_repos": [
+    {
+      "remote_url": "git@example.org:team/project.git",
+      "target_rel_path": "Projects/project",
+      "branch": "main",
+      "auth_type": "ssh"
+    }
+  ],
+  "ai_configs": []
+}

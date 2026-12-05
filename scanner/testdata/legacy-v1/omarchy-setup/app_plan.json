@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "choices": [
+    {"app": "git", "decision": "install", "route": "arch"},
+    {"label": "Unknown developer app", "decision": "later"}
+  ]
+}
