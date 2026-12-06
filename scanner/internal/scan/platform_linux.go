@@ -101,8 +101,8 @@ func platform(ctx context.Context, commands execx.Runner, r *Result, home string
 			r.Setup.Hardware.Scale = scale
 		}
 	}
-	gpu := strings.ToLower(output(ctx, commands, "lspci"))
-	for _, line := range strings.Split(gpu, "\n") {
+	devices := strings.ToLower(output(ctx, commands, "lspci"))
+	for _, line := range strings.Split(devices, "\n") {
 		if !strings.Contains(line, "vga") && !strings.Contains(line, "3d controller") {
 			continue
 		}
@@ -127,13 +127,7 @@ func platform(ctx context.Context, commands execx.Runner, r *Result, home string
 		}
 	}
 	r.Notes = append(r.Notes, "Secure Boot: "+secure+" (check the custom ISO signing requirements before booting)")
-	storage := "unknown"
-	if strings.Contains(gpu, "raid") {
-		storage = "RAID controller detected"
-	} else if strings.Contains(gpu, "ahci") {
-		storage = "AHCI controller detected"
-	}
-	r.Notes = append(r.Notes, "Storage mode: "+storage)
+	r.Notes = append(r.Notes, "Storage mode: "+storageMode(devices))
 	config := filepath.Join(home, ".config")
 	if pref := os.Getenv("XDG_CONFIG_HOME"); filepath.IsAbs(pref) {
 		config = pref
@@ -156,4 +150,19 @@ func platform(ctx context.Context, commands execx.Runner, r *Result, home string
 		}
 	}
 	return installedFrom(output(ctx, commands, "pacman", "-Qqe"), output(ctx, commands, "apt-mark", "showmanual"), output(ctx, commands, "dnf", "repoquery", "--userinstalled", "--qf", "%{name}"), output(ctx, commands, "flatpak", "list", "--app", "--columns=application"))
+}
+
+func storageMode(devices string) string {
+	for _, line := range strings.Split(strings.ToLower(devices), "\n") {
+		if !strings.Contains(line, "sata controller") && !strings.Contains(line, "raid bus controller") && !strings.Contains(line, "ahci") {
+			continue
+		}
+		if strings.Contains(line, "raid") {
+			return "RAID controller detected"
+		}
+		if strings.Contains(line, "ahci") {
+			return "AHCI controller detected"
+		}
+	}
+	return "unknown"
 }

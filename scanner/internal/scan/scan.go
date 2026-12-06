@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/source"
 )
 
 type Result = engine.Inventory
@@ -23,8 +23,6 @@ type Collector struct {
 	Commands execx.Runner
 }
 
-var versionPattern = regexp.MustCompile(`[0-9]+\.[0-9]+(\.[0-9]+)?`)
-var runtimeCommands = map[string][]string{"node": {"node", "-v"}, "python": {"python3", "--version"}, "go": {"go", "version"}, "rust": {"rustc", "--version"}}
 var knownApps = map[string][]string{
 	"git": {"git", "Git.Git"}, "neovim": {"neovim", "Neovim.Neovim"}, "ripgrep": {"ripgrep", "BurntSushi.ripgrep.MSVC"},
 	"fd": {"fd", "fd-find", "sharkdp.fd"}, "fzf": {"fzf", "junegunn.fzf"}, "tmux": {"tmux"}, "docker": {"docker", "docker.io", "Docker.DockerDesktop"},
@@ -38,52 +36,6 @@ func output(ctx context.Context, commands execx.Runner, name string, args ...str
 		return ""
 	}
 	return strings.TrimSpace(string(data))
-}
-func captureRuntimes(ctx context.Context, commands execx.Runner, home string) map[string]string {
-	versions := map[string]string{}
-	for _, config := range []string{".mise.toml", ".tool-versions"} {
-		if ctx.Err() != nil {
-			return versions
-		}
-		data, _ := os.ReadFile(filepath.Join(home, config))
-		inTools := config == ".tool-versions"
-		for _, line := range strings.Split(string(data), "\n") {
-			line = strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
-			if strings.HasPrefix(line, "[") {
-				inTools = line == "[tools]"
-				continue
-			}
-			if !inTools {
-				continue
-			}
-			fields := strings.Fields(strings.ReplaceAll(line, "=", " "))
-			if len(fields) < 2 {
-				continue
-			}
-			tool := strings.Trim(fields[0], "\"'")
-			if tool == "nodejs" {
-				tool = "node"
-			}
-			if tool == "golang" {
-				tool = "go"
-			}
-			v := strings.Trim(fields[1], "\"'")
-			if runtimeCommands[tool] != nil && versions[tool] == "" && versionPattern.FindString(v) == v {
-				versions[tool] = v
-			}
-		}
-	}
-	for tool, args := range runtimeCommands {
-		if ctx.Err() != nil {
-			return versions
-		}
-		if versions[tool] == "" {
-			if v := versionPattern.FindString(output(ctx, commands, args[0], args[1:]...)); v != "" {
-				versions[tool] = v
-			}
-		}
-	}
-	return versions
 }
 func Collect(home string) Result {
 	result, _ := CollectContext(context.Background(), home)
@@ -100,16 +52,24 @@ func (c Collector) Scan(ctx context.Context, req engine.ScanRequest) (Result, er
 		commands = execx.OSRunner{}
 	}
 	home := req.Home
+	coverage := []engine.Coverage{
+		{Category: "hardware", Source: runtime.GOOS, Status: "partial", Reason: "only supported hardware probes are included"},
+		{Category: "applications", Source: runtime.GOOS, Status: "partial", Reason: "only detected application sources and reviewed catalog entries are included"},
+		{Category: "developer-tools", Source: runtime.GOOS, Status: "partial", Reason: "only supported runtimes and project roots are scanned"},
+		{Category: "repositories", Source: runtime.GOOS, Status: "partial", Reason: "only selected project roots and shallow depth are scanned"},
+		{Category: "configuration", Source: runtime.GOOS, Status: "partial", Reason: "only supported desktop, terminal and allowlisted settings are scanned"},
+	}
+	if runtime.GOOS == "windows" {
+		coverage = []engine.Coverage{{Category: "repositories", Source: runtime.GOOS, Status: "partial", Reason: "only selected project roots and shallow depth are scanned"}}
+	}
+	runtimes := map[string]string{}
+	if runtime.GOOS != "windows" {
+		runtimes = source.CollectRuntimes(ctx, commands, home, "python3")
+	}
 	r := Result{
-		Setup: profile.Setup{Version: 1, Source: runtime.GOOS, Hardware: profile.Hardware{GPU: "unknown", Scale: 1}, Apps: []string{}, Runtimes: captureRuntimes(ctx, commands, home), Repos: []profile.Repo{}, AI: []profile.AI{}},
+		Setup: profile.Setup{Version: 1, Source: runtime.GOOS, Hardware: profile.Hardware{GPU: "unknown", Scale: 1}, Apps: []string{}, Runtimes: runtimes, Repos: []profile.Repo{}, AI: []profile.AI{}},
 		Style: profile.Style{Version: 1, Mode: "dark", Bar: "top"}, Homes: []string{home},
-		Coverage: []engine.Coverage{
-			{Category: "hardware", Source: runtime.GOOS, Status: "partial", Reason: "only supported hardware probes are included"},
-			{Category: "applications", Source: runtime.GOOS, Status: "partial", Reason: "only detected application sources and reviewed catalog entries are included"},
-			{Category: "developer-tools", Source: runtime.GOOS, Status: "partial", Reason: "only supported runtimes and project roots are scanned"},
-			{Category: "repositories", Source: runtime.GOOS, Status: "partial", Reason: "only selected project roots and shallow depth are scanned"},
-			{Category: "configuration", Source: runtime.GOOS, Status: "partial", Reason: "only supported desktop, terminal and allowlisted settings are scanned"},
-		},
+		Coverage: coverage,
 	}
 	if err := ctx.Err(); err != nil {
 		return r, err
@@ -118,15 +78,7 @@ func (c Collector) Scan(ctx context.Context, req engine.ScanRequest) (Result, er
 	if err := ctx.Err(); err != nil {
 		return r, err
 	}
-	for id, aliases := range knownApps {
-		for _, alias := range aliases {
-			if installed[strings.ToLower(alias)] {
-				r.Setup.Apps = append(r.Setup.Apps, id)
-				break
-			}
-		}
-	}
-	slices.Sort(r.Setup.Apps)
+	r.Setup.Apps = knownAppIDs(installed)
 	remoteSeen := map[string]bool{}
 	pathSeen := map[string]bool{}
 	for _, source := range r.Homes {
@@ -189,9 +141,36 @@ func (c Collector) Scan(ctx context.Context, req engine.ScanRequest) (Result, er
 		}
 	}
 	for _, note := range r.Notes {
-		r.Diagnostics = append(r.Diagnostics, engine.Diagnostic{Severity: "warning", Category: "inventory", Message: note})
+		seen := false
+		for _, diagnostic := range r.Diagnostics {
+			if diagnostic.Message == note {
+				seen = true
+				break
+			}
+		}
+		if !seen {
+			r.Diagnostics = append(r.Diagnostics, engine.Diagnostic{Severity: "warning", Category: "inventory", Message: note})
+		}
 	}
 	return r, ctx.Err()
+}
+
+func knownAppIDs(installed map[string]bool) []string {
+	ids := make([]string, 0, len(knownApps))
+	for id, aliases := range knownApps {
+		if installed[strings.ToLower(id)] {
+			ids = append(ids, id)
+			continue
+		}
+		for _, alias := range aliases {
+			if installed[strings.ToLower(alias)] {
+				ids = append(ids, id)
+				break
+			}
+		}
+	}
+	slices.Sort(ids)
+	return ids
 }
 func installedFrom(outputs ...string) map[string]bool {
 	items := map[string]bool{}

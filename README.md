@@ -1,6 +1,6 @@
 # Omarchy Setup Scanner & Auto-Config
 
-Export an existing developer setup from Linux or Windows to a `cidata` volume. The project-built Omarchy 4.6.0 x86_64 ISO stages the export during installation and offers first-login setup. Windows inventory includes reachable WSL distributions.
+Export an existing developer setup from Linux or Windows to a `cidata` volume. The project-built Omarchy 4.6.0 x86_64 ISO stages the export during installation and offers first-login setup. Windows inventory reports coverage for supported hardware, installed-app sources, developer runtimes, configuration settings, and WSL distribution reachability.
 
 ## Build and export
 
@@ -41,7 +41,7 @@ The repository now defines a separate universal manifest contract in [`MIGRATION
 
 ## Review Windows apps
 
-Review detected apps before exporting. Confirm the same apps in a batch, then choose alternatives or manual routes for the remaining apps. Mark unresolved apps that are essential to your work. The scanner distinguishes a known compatibility gap from an app it cannot identify. It reads the registry, current-user Store apps and Scoop locally. For additional WinGet identity matches, pass an existing `winget export` JSON file with `--winget-export <file>`. WinGet may contact sources when generating that file separately.
+Review detected apps before exporting. Confirm the same apps in a batch, then choose alternatives or manual routes for the remaining apps. Mark unresolved apps that are essential to your work. The scanner distinguishes a known compatibility gap from an app it cannot identify. On Windows it reads registered desktop apps, current-user Store apps, and installed Scoop app directories locally; source failures are reported as partial or unavailable coverage. It does not query WinGet sources. For additional WinGet identity matches, pass an existing `winget export` JSON file with `--winget-export <file>`. WinGet may contact sources when generating that file separately. Hardware probes cover GPU vendor, Secure Boot state and a controller-name heuristic; they are not a hardware compatibility guarantee. Developer inventory covers supported Node.js, Python, Go and Rust runtime commands plus `.mise.toml` and `.tool-versions` declarations. WSL homes are scanned only when the distribution is reachable and exposes a `/home/...` path; inaccessible distributions are reported separately.
 
 The export records app choices and follow-up names in `app_plan.json`. In a noninteractive export, Windows app decisions are deferred. First login offers the selected official Arch and verified Flathub apps for install. Vendor downloads, web apps, and preserving Windows are manual choices. Copying applications, documents, and app settings is a separate step.
 

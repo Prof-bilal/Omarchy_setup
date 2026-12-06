@@ -3,6 +3,7 @@ package scan
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
@@ -54,5 +55,13 @@ func TestCollectorUsesCommandRunnerAndStopsOnCancellation(t *testing.T) {
 	}
 	if commands.calls != 1 {
 		t.Fatalf("commands after cancellation = %d, want 1", commands.calls)
+	}
+}
+
+func TestKnownAppIDsAcceptsCatalogIdentityAndSourceAliases(t *testing.T) {
+	got := knownAppIDs(map[string]bool{"vscode": true, "git.git": true})
+	want := []string{"git", "vscode"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("known app IDs = %v, want %v", got, want)
 	}
 }
