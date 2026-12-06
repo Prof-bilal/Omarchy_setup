@@ -73,15 +73,17 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 **Definition of done:** Old CLI tests pass unchanged or have explicit expected-output updates; engine is callable without terminal; interfaces are documented and exercised with fakes.
 
-**Implementation note:** Current inventory and legacy export DTOs still carry `profile.Setup`, `profile.Style` and `apps.Detected` for compatibility. Phase 2 replaces those with portable manifest types; this transitional dependency does not reach target command implementations.
+**Implementation note:** Current scan/export DTOs still carry `profile.Setup`, `profile.Style` and `apps.Detected` for compatibility. Phase 2 added portable manifest types and a legacy conversion boundary; engine scan/export DTO integration is deferred until scanner and backup services adopt the new contract.
 
 ## Phase 2 — Define and implement portable manifest v1
+
+**Status:** Implemented and locally verified. Hosted CI will run on the next push or pull request.
 
 **Objective:** Introduce the universal JSON contract alongside legacy profile types and bind inventory/selection/payload metadata to a versioned bundle.
 
 **Existing files to modify:** `scanner/internal/profile/profile.go` only for shared safe helpers or a legacy adapter; `schemas/setup_profile.schema.json`, `schemas/style_profile.schema.json`, `schemas/app_plan.schema.json` only to add parity tests/document legacy status; README docs for format selection.
 
-**New files:** `scanner/internal/manifest/` types, validators, canonical digest rules and legacy conversion; `schemas/migration-manifest-v1.schema.json`; `testdata/manifest/v1/{valid,invalid}/`; `MIGRATION_SCHEMA.md` is the design reference.
+**New files:** `scanner/internal/manifest/` types, bounded parser, validators, canonical digest rules and legacy conversion; `schemas/migration-manifest-v1.schema.json`; `testdata/manifest/v1/{valid,invalid}/`; `MIGRATION_SCHEMA.md` is the frozen design reference.
 
 **Dependencies:** Phase 1 DTO decisions; agree on source scope, file metadata and bundle layout from `MIGRATION_SCHEMA.md`.
 
@@ -89,9 +91,9 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 **Test cases:** Valid/invalid fixtures; unknown fields; duplicate IDs and paths; malformed digest/size; traversal/drive/UNC/NUL; size/count limits; legacy v1 round trip or intentionally documented lossy conversion; canonical digest determinism.
 
-**Risks:** Canonical JSON/digest details and directory-vs-archive layout affect long-term compatibility. Do not publish v1 until removable media constraints, case-collision policy, secret metadata leakage and limits are decided.
+**Risks:** The manifest package validates metadata and declared hashes but cannot verify payload bytes until Phase 4. The CLI still exports only the legacy bundle. Archive/removable-media constraints affect Phase 4 packaging, not v1 field semantics.
 
-**Definition of done:** Schema is approved and fixture-tested against Go; legacy compatibility reader has explicit tests; manifest versioning and digest semantics are frozen.
+**Definition of done:** Schema is fixture-tested against both Go and JSON Schema; legacy compatibility conversion has explicit tests; manifest versioning and digest semantics are frozen. Met locally; hosted CI is pending.
 
 ## Phase 3 — Refactor Windows source scanners
 

@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omarchy.org/schemas/migration-manifest-v1.schema.json",
+  "title": "Portable migration manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "schema_version", "bundle_id", "created_at", "source", "inventory", "coverage", "selection", "omissions", "integrity"],
+  "properties": {
+    "format": {"const": "org.omarchysetup.migration"},
+    "schema_version": {"const": 1},
+    "bundle_id": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+    "created_at": {"type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"},
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["os", "os_version", "scanner_version", "scopes"],
+      "properties": {
+        "os": {"enum": ["windows", "linux"]},
+        "os_version": {"type": "string", "maxLength": 128, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"},
+        "scanner_version": {"$ref": "#/$defs/token"},
+        "scopes": {"type": "array", "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/scope"}}
+      }
+    },
+    "inventory": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hardware", "applications", "developer_tools", "repositories", "settings"],
+      "properties": {
+        "hardware": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/hardware"}},
+        "applications": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/application"}},
+        "developer_tools": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/developer_tool"}},
+        "repositories": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/repository"}},
+        "settings": {"type": "array", "maxItems": 10000, "items": {"$ref": "#/$defs/setting"}}
+      }
+    },
+    "coverage": {
+      "type": "array", "minItems": 7, "maxItems": 10000,
+      "items": {"$ref": "#/$defs/coverage"},
+      "allOf": [
+        {"contains": {"properties": {"category": {"const": "hardware"}}, "required": ["category"]}},
+        {"contains": {"properties": {"category": {"const": "applications"}}, "required": ["category"]}},
+        {"contains": {"properties": {"category": {"const": "developer-tools"}}, "required": ["category"]}},
+        {"contains": {"properties": {"category": {"const": "repositories"}}, "required": ["category"]}},
+        {"contains": {"properties": {"category": {"const": "files"}}, "required": ["category"]}},
+        {"contains": {"properties": {"category": {"const": "settings"}}, "required": ["category"]}},
+        {"contains": {"properties": {"category": {"const": "sensitive"}}, "required": ["category"]}}
+      ]
+    },
+    "selection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["applications", "developer_tools", "repositories", "files", "settings", "sensitive_payload"],
+      "properties": {
+        "applications": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "developer_tools": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "repositories": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "files": {"type": "array", "maxItems": 20000, "items": {"$ref": "#/$defs/file"}},
+        "settings": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "sensitive_payload": {"$ref": "#/$defs/sensitive_payload"}
+      }
+    },
+    "omissions": {"type": "array", "maxItems": 20000, "items": {"$ref": "#/$defs/omission"}},
+    "integrity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["algorithm", "manifest_digest", "payload_count", "verified"],
+      "properties": {
+        "algorithm": {"const": "sha256"},
+        "manifest_digest": {"$ref": "#/$defs/digest"},
+        "payload_count": {"type": "integer", "minimum": 0, "maximum": 20001},
+        "verified": {"const": true}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "maxLength": 161, "pattern": "^[a-z][a-z0-9-]{0,31}:[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"},
+    "token": {"type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+    "scope": {"type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "confidence": {"enum": ["observed", "exact-id", "publisher-name", "version-detected", "inferred", "unknown"]},
+    "relative_path": {"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^\\u0000-\\u001f\\u007f-\\u009f:]+$"},
+    "hardware": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "value", "confidence", "source"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/$defs/id"}, {"pattern": "^hardware:"}]},
+        "kind": {"$ref": "#/$defs/token"},
+        "value": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "source": {"$ref": "#/$defs/token"}
+      }
+    },
+    "application": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "source", "confidence"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/$defs/id"}, {"pattern": "^app:"}]},
+        "name": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+        "publisher": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+        "source": {"$ref": "#/$defs/token"},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "developer_tool": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "version", "source", "confidence"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/$defs/id"}, {"pattern": "^runtime:"}]},
+        "name": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+        "source": {"$ref": "#/$defs/token"},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "repository": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "remote", "relative_path", "branch", "source"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/$defs/id"}, {"pattern": "^repo:"}]},
+        "remote": {"type": "string", "minLength": 1, "maxLength": 2048},
+        "relative_path": {"$ref": "#/$defs/relative_path"},
+        "branch": {"type": "string", "maxLength": 256, "pattern": "^(?:$|(?!@?$)(?!-)(?!/)(?!.*//)(?!.*\\.\\.)(?!.*@\\{)(?!.*[ ~^:?*\\\\\\[])(?!.*\\.$)(?!.*(?:^|/)\\.)(?!.*(?:^|/)[^/]+\\.lock(?:/|$))[^\\u0000-\\u001f\\u007f-\\u009f]+)$"},
+        "dirty": {"type": "boolean", "description": "Absent means the scanner did not determine working-tree cleanliness."},
+        "source": {"$ref": "#/$defs/token"}
+      }
+    },
+    "setting": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "source", "confidence"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/$defs/id"}, {"pattern": "^setting:"}]},
+        "name": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"},
+        "source": {"$ref": "#/$defs/token"},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["category", "source", "status", "reason"],
+      "properties": {
+        "category": {"enum": ["hardware", "applications", "developer-tools", "repositories", "files", "settings", "sensitive"]},
+        "source": {"$ref": "#/$defs/token"},
+        "status": {"enum": ["complete", "partial", "unavailable", "unknown"]},
+        "reason": {"enum": ["none", "source-restricted", "access-denied", "unsupported", "legacy-scope", "not-scanned", "cloud-only", "too-large"]}
+      }
+    },
+    "file": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "display_path", "payload_id", "size", "sha256", "sensitivity"],
+      "properties": {
+        "id": {"allOf": [{"$ref": "#/$defs/id"}, {"pattern": "^file:"}]},
+        "display_path": {"$ref": "#/$defs/relative_path"},
+        "payload_id": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "size": {"type": "integer", "minimum": 0, "maximum": 1099511627776},
+        "sha256": {"$ref": "#/$defs/digest"},
+        "sensitivity": {"const": "ordinary"}
+      }
+    },
+    "sensitive_payload": {
+      "type": "object", "additionalProperties": false,
+      "required": ["included"],
+      "properties": {
+        "included": {"type": "boolean"},
+        "payload_id": {"const": "sensitive"},
+        "size": {"type": "integer", "minimum": 1, "maximum": 68719476736},
+        "sha256": {"$ref": "#/$defs/digest"}
+      },
+      "if": {"properties": {"included": {"const": true}}},
+      "then": {"required": ["payload_id", "size", "sha256"]},
+      "else": {"not": {"anyOf": [{"required": ["payload_id"]}, {"required": ["size"]}, {"required": ["sha256"]}]}}
+    },
+    "omission": {
+      "type": "object", "additionalProperties": false,
+      "required": ["category", "reason"],
+      "properties": {
+        "category": {"enum": ["hardware", "applications", "developer-tools", "repositories", "files", "settings", "sensitive"]},
+        "item_id": {"$ref": "#/$defs/id"},
+        "reason": {"enum": ["inaccessible", "excluded-by-policy", "cloud-only", "unsupported", "too-large", "changed-during-read", "skipped-by-user", "legacy-target-specific", "legacy-sensitive-content-not-included"]}
+      }
+    }
+  }
+}

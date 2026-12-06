@@ -1,0 +1,24 @@
+{
+  "format": "org.omarchysetup.migration",
+  "schema_version": 1,
+  "bundle_id": "123e4567-e89b-42d3-a456-426614174000",
+  "created_at": "2026-12-06T12:00:00Z",
+  "source": {"os": "windows", "os_version": "", "scanner_version": "0.1.0", "scopes": []},
+  "inventory": {"hardware": [], "applications": [], "developer_tools": [], "repositories": [], "settings": []},
+  "coverage": [
+    {"category":"hardware", "source":"fixture", "status":"unknown", "reason":"not-scanned"},
+    {"category":"applications", "source":"fixture", "status":"unknown", "reason":"not-scanned"},
+    {"category":"developer-tools", "source":"fixture", "status":"unknown", "reason":"not-scanned"},
+    {"category":"repositories", "source":"fixture", "status":"unknown", "reason":"not-scanned"},
+    {"category":"files", "source":"fixture", "status":"unknown", "reason":"not-scanned"},
+    {"category":"settings", "source":"fixture", "status":"unknown", "reason":"not-scanned"},
+    {"category":"sensitive", "source":"fixture", "status":"unknown", "reason":"not-scanned"}
+  ],
+  "selection": {
+    "applications": [], "developer_tools": [], "repositories": [],
+    "files": [{"id":"file:123e4567-e89b-42d3-a456-426614174001", "display_path":"../secret.txt", "payload_id":"sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "size":5, "sha256":"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", "sensitivity":"ordinary"}],
+    "settings": [], "sensitive_payload": {"included":false}
+  },
+  "omissions": [],
+  "integrity": {"algorithm":"sha256", "manifest_digest":"0000000000000000000000000000000000000000000000000000000000000000", "payload_count":1, "verified":true}
+}

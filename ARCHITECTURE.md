@@ -1,6 +1,6 @@
 # Migration Toolkit Architecture
 
-**Status:** Proposed design; no implementation is started by this document.
+**Status:** Target architecture. The Phase 0 baseline, Phase 1 engine interfaces, and Phase 2 portable manifest contract are implemented; backup payload services, GUI, and multi-distro restoration remain planned.
 **Source of truth:** The current implementation and [CODEBASE_AUDIT.md](CODEBASE_AUDIT.md). The system today is an Omarchy/Arch migration prototype with a Go scanner CLI, version-1 setup/style JSON, an optional age vault, a Linux-only Omarchy restore command and a Gunner integration. `web/` is a Next.js concept site, not an application UI.
 
 ## Goals and constraints

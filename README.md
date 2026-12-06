@@ -35,6 +35,10 @@ The export creates `omarchy-setup/` next to the existing Gunner unattended-insta
 
 The destination is `<out>/omarchy-setup/` and must not already exist. Version 1 contains `setup_profile.json` and `style_profile.json`, with `app_plan.json`, `backgrounds/wallpaper.*`, and `vault.age` only when applicable. Existing output is never replaced. Success exits 0, export cancellation exits 2, and other errors exit 1. These are compatibility expectations; a future universal bundle will use a distinct format and explicit migration path.
 
+### Portable manifest v1
+
+The repository now defines a separate universal manifest contract in [`MIGRATION_SCHEMA.md`](MIGRATION_SCHEMA.md), [`schemas/migration-manifest-v1.schema.json`](schemas/migration-manifest-v1.schema.json), and `scanner/internal/manifest`. The current CLI continues to read and write the legacy `omarchy-setup/` format; it does not yet export universal bundles. The new package provides bounded parsing, validation, canonical SHA-256 metadata, and a deliberately lossy legacy conversion. File payload collection and byte-level verification remain a later backup-engine phase.
+
 ## Review Windows apps
 
 Review detected apps before exporting. Confirm the same apps in a batch, then choose alternatives or manual routes for the remaining apps. Mark unresolved apps that are essential to your work. The scanner distinguishes a known compatibility gap from an app it cannot identify. It reads the registry, current-user Store apps and Scoop locally. For additional WinGet identity matches, pass an existing `winget export` JSON file with `--winget-export <file>`. WinGet may contact sources when generating that file separately.
