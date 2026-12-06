@@ -3,6 +3,7 @@ package scan
 import (
 	"context"
 	"errors"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -32,13 +33,23 @@ func TestCollectorReportsPartialCoverageAndProvenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(result.Coverage) != 5 {
+	if len(result.Coverage) < 5 {
 		t.Fatalf("coverage = %+v", result.Coverage)
 	}
+	categories := map[string]bool{}
 	for _, item := range result.Coverage {
-		if item.Source != "linux" || item.Status != "partial" || item.Reason == "" {
+		if item.Source != runtime.GOOS || item.Status == "" || item.Reason == "" {
 			t.Errorf("incomplete coverage metadata: %+v", item)
 		}
+		categories[item.Category] = true
+	}
+	for _, category := range []string{"hardware", "applications", "developer-tools", "repositories", "configuration"} {
+		if !categories[category] {
+			t.Errorf("missing %s coverage: %+v", category, result.Coverage)
+		}
+	}
+	if runtime.GOOS == "windows" && !categories["wsl"] {
+		t.Errorf("missing WSL coverage: %+v", result.Coverage)
 	}
 }
 

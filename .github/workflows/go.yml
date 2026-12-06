@@ -12,7 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            packages: ./...
+          - os: windows-latest
+            packages: ./internal/source/windows ./internal/scan ./cmd/omarchy-scan
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -20,7 +24,7 @@ jobs:
         with:
           go-version: 1.25.x
           cache-dependency-path: scanner/go.sum
-      - run: go test ./...
+      - run: go test ${{ matrix.packages }}
         working-directory: scanner
 
   build:

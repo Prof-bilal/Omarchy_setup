@@ -12,6 +12,10 @@ import (
 func collectConfiguration(ctx context.Context, commands execx.Runner, result *engine.Inventory) {
 	var failed bool
 	registry := func(key, name string) string {
+		if ctx.Err() != nil {
+			failed = true
+			return ""
+		}
 		text, err := output(ctx, commands, "reg", "query", key, "/v", name)
 		if err != nil {
 			failed = true
