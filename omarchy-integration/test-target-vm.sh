@@ -43,7 +43,7 @@ qemu_args=(
   -nodefaults -machine "q35,accel=$accel" -smp 2 -m 1536
   -display none -monitor none -serial "file:$work/serial.log" -no-reboot
   -drive "file=$work/guest.qcow2,if=virtio,format=qcow2"
-  -drive "file=$work/seed.iso,if=virtio,format=raw,readonly=on"
+  -drive "file=$work/seed.iso,media=cdrom,readonly=on"
   -nic user,model=virtio-net-pci
 )
 if [[ -n "$vars" ]]; then
