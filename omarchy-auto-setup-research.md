@@ -45,6 +45,8 @@ The ~5s boot time refers to:
 
 ## Proposed Feature: "Omarchy Setup Scanner & Auto-Config"
 
+See the [v1 design](docs/designs/omarchy-auto-setup.md) for the implementation baseline.
+
 **Note**: The v1 architecture, scope, and data contracts in [concepts_brief.md](file:///home/abullah/Projects/Omarchy_setup/concepts_brief.md) supersede conflicting early-draft items below (such as macOS in v1, raw `dotfiles.tar.gz`, `setup_script.sh`, browser profile migration, cloud sync, and LUKS-coupled API key encryption).
 
 ### Core Architecture

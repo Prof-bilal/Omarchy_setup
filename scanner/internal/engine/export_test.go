@@ -7,8 +7,41 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
 )
+
+func TestDarwinUniversalExportPreservesDetectedInventory(t *testing.T) {
+	dir := t.TempDir()
+	service := ExportService{}
+	result, err := service.ExportUniversal(context.Background(), UniversalExportRequest{
+		OutputDir: dir,
+		Inventory: Inventory{
+			SourceVersion: "15.3.1",
+			Setup: profile.Setup{
+				Version: 1, Source: "darwin", Hardware: profile.Hardware{GPU: "apple", Scale: 2},
+				Apps: []string{}, Runtimes: map[string]string{}, Repos: []profile.Repo{}, AI: []profile.AI{},
+			},
+			Style: profile.Style{Version: 1, Mode: "dark", Bar: "bottom"},
+			DetectedApps: []apps.Detected{
+				{ID: "cask:example", Name: "Example"},
+				{ID: "cask:example", Name: "Example"},
+			},
+		},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inspected, err := service.InspectBundle(context.Background(), result.Directory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := inspected.Manifest
+	if m.Source.OS != "darwin" || m.Source.OSVersion != "15.3.1" || len(m.Inventory.Applications) != 1 ||
+		m.Inventory.Applications[0].Source != "cask" || len(m.Selection.Applications) != 0 {
+		t.Fatalf("unexpected application inventory or selection: %+v %+v", m.Inventory.Applications, m.Selection.Applications)
+	}
+}
 
 func TestExportServicePublishesValidatedLegacyBundle(t *testing.T) {
 	base := t.TempDir()

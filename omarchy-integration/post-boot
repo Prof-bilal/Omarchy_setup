@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -u
+state="$HOME/.local/state/omarchy-setup"
+setup=/usr/local/bin/omarchy-auto-setup
+portable="$state/migration-bundle"
+portable_done="$state/portable-restore.done"
+if [[ ${1:-} == --portable-terminal ]]; then
+  if [[ -f "$state/setup_profile.json" && ! -f "$state/first-login.done" ]]; then
+    "$setup" first-login || true
+  fi
+  "$setup" restore-bundle --dry-run "$portable" || exit 1
+  read -r -p 'Apply this verified migration bundle? [y/N] ' approved
+  if [[ $approved == [yY] ]]; then
+    "$setup" restore-bundle --yes "$portable" && touch -- "$portable_done"
+    result=$?
+    read -r -p 'Press Enter to close. Unfinished restores can be retried at the next login. ' _
+    exit "$result"
+  fi
+  exit 0
+fi
+if [[ -d "$portable" && ! -f "$portable_done" ]]; then
+  if [[ -f "$state/style_profile.json" && ! -f "$state/first-login.done" ]]; then
+    "$setup" phase-a || true
+  fi
+  exec omarchy-launch-terminal "$0" --portable-terminal
+fi
+if [[ -f "$state/first-login.done" ]]; then
+  exit 0
+fi
+if [[ -f "$state/setup_profile.json" || -f "$state/style_profile.json" ]]; then
+  "$setup" phase-a || true
+  exec omarchy-launch-terminal "$setup" first-login
+fi

@@ -1,0 +1,157 @@
+--- a/configs/airootfs/usr/local/bin/omarchy-cidata-load
++++ b/configs/airootfs/usr/local/bin/omarchy-cidata-load
+@@ -155,6 +155,11 @@
+   fi
+ fi
+ 
++setup_stage="$root/run/omarchy-setup-cidata"
++portable_device="$root/run/omarchy-setup-cidata-device"
++rm -rf -- "$setup_stage"
++rm -f -- "$portable_device"
++
+ [[ -n $device ]] || exit 1
+ 
+ mkdir -p "$mnt"
+@@ -171,7 +176,10 @@
+ done
+ 
+ loaded=1
+-if [[ -f $mnt/user_configuration.json ]] && [[ -f $mnt/user_credentials.json || -f $mnt/defer-provisioning ]]; then
++if [[ -f $mnt/user_configuration.json ]] && [[ -f $mnt/user_credentials.json || -f $mnt/defer-provisioning ]] &&
++   "$root/usr/local/bin/omarchy-auto-setup" verify-install-bundle "$mnt" &&
++   { [[ ! -d "$mnt/migration-bundle" ]] ||
++     printf '%s\n' "$device" > "$portable_device"; }; then
+   files=("$mnt"/user_configuration.json)
+   for file in "${optional_inputs[@]}"; do
+     [[ -f $mnt/$file ]] && files+=("$mnt/$file")
+@@ -188,5 +196,12 @@
+   fi
+ fi
+ 
++# Only a valid autoinstall with an explicit account can receive a setup bundle.
++if [[ $loaded == 0 && ! -f "$mnt/defer-provisioning" && -d "$mnt/omarchy-setup" ]]; then
++  "$root/usr/local/bin/omarchy-auto-setup" stage "$mnt/omarchy-setup" "$setup_stage" ||
++    echo "Optional Omarchy setup bundle was rejected" >&2
++fi
++
++
+ umount "$mnt"
+ exit $loaded
+--- a/configs/profiledef.sh
++++ b/configs/profiledef.sh
+@@ -49,6 +49,7 @@
+   ["/root/customize_airootfs.sh"]="0:0:755"
+   ["/usr/local/bin/choose-mirror"]="0:0:755"
+   ["/usr/local/bin/omarchy-cidata-load"]="0:0:755"
++  ["/usr/local/bin/omarchy-auto-setup"]="0:0:755"
+   ["/usr/local/bin/omarchy-wait-greeter-ready"]="0:0:755"
+   ["/usr/local/bin/omarchy-wait-root-image-verify"]="0:0:755"
+   ["/usr/local/bin/omarchy-image-write"]="0:0:755"
+--- a/configs/airootfs/usr/share/omarchy-iso/orchestrator/phases_impl.py
++++ b/configs/airootfs/usr/share/omarchy-iso/orchestrator/phases_impl.py
+@@ -6110,6 +6110,90 @@
+         user=ctx.username,
+         private_mounts=private_mounts,
+     )
++    _handoff_omarchy_setup(ctx)
++
++
++def _handoff_omarchy_setup(ctx: InstallContext) -> None:
++    staged = Path("/run/omarchy-setup-cidata")
++    digest = (ctx.user_configuration.get("omarchy_install") or {}).get("migration_manifest_digest")
++    if not staged.is_dir() and not digest:
++        return
++    import tempfile
++
++    payload = Path("/usr/share/omarchy-setup")
++    runner = Path("/usr/local/bin/omarchy-auto-setup")
++    temp = None
++    dest = None
++    hook = None
++    published = False
++    hook_installed = False
++    try:
++        passwd = (ctx.target / "etc/passwd").read_text().splitlines()
++        account = next(fields for line in passwd if (fields := line.split(":"))[0] == ctx.username)
++        uid, gid = int(account[2]), int(account[3])
++        home_path = Path(account[5])
++        if uid == 0 or not home_path.is_absolute() or ".." in home_path.parts:
++            raise ValueError("invalid setup account")
++        home = ctx.target / home_path.relative_to("/")
++        state = home / ".local/state"
++        hooks = home / ".config/omarchy/hooks/post-boot.d"
++        dest = state / "omarchy-setup"
++        hook = hooks / "90-omarchy-auto-setup"
++        if dest.exists() or dest.is_symlink() or hook.exists() or hook.is_symlink():
++            raise ValueError("setup destination already exists")
++        if home.is_symlink() or not home.is_dir():
++            raise ValueError("unsupported account home")
++        for directory in (home / ".local", state, home / ".config",
++                          home / ".config/omarchy", hooks.parent, hooks):
++            if directory.is_symlink():
++                raise ValueError("unsupported setup symlink")
++            if not directory.exists():
++                directory.mkdir(mode=0o700)
++                os.chown(directory, uid, gid)
++        target_runner = ctx.target / "usr/local/bin/omarchy-auto-setup"
++        target_runner.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copy2(runner, target_runner)
++        target_maps = ctx.target / "usr/share/omarchy-setup/mappings"
++        shutil.copytree(payload / "mappings", target_maps, dirs_exist_ok=True)
++        temp = Path(tempfile.mkdtemp(prefix=".omarchy-setup-", dir=state))
++        if staged.is_dir():
++            shutil.copytree(staged, temp, dirs_exist_ok=True)
++        if digest:
++            device = Path("/run/omarchy-setup-cidata-device").read_text().strip()
++            if not device.startswith("/dev/") or not Path(device).is_block_device():
++                raise ValueError("portable installation medium is unavailable")
++            with tempfile.TemporaryDirectory(prefix="omarchy-cidata-", dir="/run") as mount:
++                subprocess.run(
++                    ["mount", "-o", "ro,nosuid,nodev,noexec", "--", device, mount], check=True
++                )
++                try:
++                    subprocess.run(
++                        [str(runner), "stage-bundle", str(Path(mount) / "migration-bundle"),
++                         str(temp / "migration-bundle"), digest], check=True
++                    )
++                finally:
++                    subprocess.run(["umount", "--", mount], check=True)
++        for entry in [temp, *temp.rglob("*")]:
++            os.chown(entry, uid, gid)
++        temp.rename(dest)
++        published = True
++        with hook.open("xb") as output:
++            hook_installed = True
++            output.write((payload / "post-boot").read_bytes())
++        hook.chmod(0o700)
++        os.chown(hook, uid, gid)
++        info("› staged Omarchy migration for first login")
++    except (OSError, StopIteration, ValueError, subprocess.CalledProcessError) as exc:
++        if hook_installed:
++            hook.unlink(missing_ok=True)
++        if published:
++            shutil.rmtree(dest, ignore_errors=True)
++        info(f"› optional Omarchy migration handoff failed: {type(exc).__name__}")
++        if digest:
++            raise
++    finally:
++        if temp is not None:
++            shutil.rmtree(temp, ignore_errors=True)
+ 
+ 
+ def finalize_boot_and_user(ctx: InstallContext) -> None:
+--- a/builder/build-root-image.sh
++++ b/builder/build-root-image.sh
+@@ -1067,6 +1067,12 @@
+ # -M: the builder's mirrorlist means nothing to an installed system; the
+ #     installer writes the target's own.
+ pacstrap -C "$effective_pacman_conf" -c -G -M "$root" "${packages[@]}"
++
++runtime_version=$(arch-chroot "$root" pacman -Q omarchy)
++if [[ $runtime_version != 'omarchy 4.6.0-'* ]]; then
++  echo "Expected Omarchy 4.6.0, found $runtime_version" >&2
++  exit 1
++fi
+ stop_image_gpg_agents
+ # The keyring packages' scriptlets only populate an existing keyring, so with
+ # -G they have nothing to do; remove whatever a scriptlet may have seeded

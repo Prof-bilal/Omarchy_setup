@@ -257,6 +257,60 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 **Definition of done:** Release gates pass; user docs explain scope, compatibility, verification and recovery; support report contains no secret content; approved support matrix is published.
 
+## Phase 12 — Windows dual-boot hardening & pre-flight readiness
+
+**Objective:** Add non-destructive Windows dual-boot readiness diagnostics, cloud-placeholder handling, and bootloader/UEFI recovery guidance before users boot the Omarchy ISO.
+
+**Existing files to modify:** `scanner/internal/source/windows/hardware.go`, `scanner/internal/source/windows/storage.go`, `scanner/internal/source/windows/wsl.go`, `scanner/internal/apps/catalog.json`, `omarchy-integration/mappings/apps.json`.
+
+**New files:** `scanner/internal/source/windows/preflight.go`, `scanner/internal/source/windows/preflight_test.go`.
+
+**Dependencies:** Phases 2–4.
+
+**Acceptance criteria:** Pre-flight probes detect BitLocker/Device Encryption, Fast Startup (`HiberbootEnabled`), UEFI vs. Legacy/MBR, Secure Boot state, EFI System Partition size (`< 300 MiB` warning), `Get-PartitionSupportedSize` shrinkable NTFS space, Intel VMD/RST (`iaStorVD`), and GPU/Wi-Fi PCI readiness. Cloud-only placeholders (`FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`) are recorded in `manifest.Omissions`. App catalog is unified with `mappings/apps.json`, and `efibootmgr -v` snapshot recovery is documented.
+
+**Test cases:** Fixture tests for BitLocker on/off, 100 MiB ESP warning, Intel VMD driver detection, Legacy/MBR blocker, and cloud-placeholder omission.
+
+**Risks:** WMI/PowerShell permission differences across Windows 10/11 editions; handle partial probe failures with explicit `partial`/`unavailable` diagnostics.
+
+**Definition of done:** All Windows pre-flight checks return structured pass/warn/blocker diagnostics with actionable remediation and pass unit tests.
+
+## Phase 13 — Dual-boot to single-boot Omarchy migration & Gunner handoff
+
+**Objective:** Enable users on an existing dual-boot Omarchy system to export their full setup, wipe internal drives cleanly via Gunner ISO, and auto-restore into a single-boot Omarchy install.
+
+**Existing files to modify:** `scanner/internal/scan/platform_linux.go`, `scanner/internal/target/omarchy/`, `scanner/cmd/omarchy-scan/main.go`, `scanner/cmd/omarchy-auto-setup/main.go`, `omarchy-integration/gunner.patch`.
+
+**New files:** `scanner/internal/source/linux/`, `scanner/internal/gunner/` (`user_configuration.json` generator + staging-drive safety checks), `scanner/internal/payload/` (streaming `/home` backup/restore with SHA-256 read-back verification).
+
+**Dependencies:** Phases 2, 4, 8.
+
+**Acceptance criteria:** `omarchy-scan --single-boot` (or `migrate single-boot`) exports `pacman -Qqen`/`pacman -Qqem`, Flatpaks, `mise` runtimes, Omarchy/Hyprland/Waybar/terminal configs, allowlisted `/etc` items (into `sensitive.age` only), verified `/home` payload, and single-disk `user_configuration.json` (`/dev/disk/by-id/...`, Btrfs + LUKS2 + Limine) to an external staging drive. Staging on the same physical disk as the wipe target is blocked. `omarchy-auto-setup` binds `state.json` to `manifest_digest` and restores packages and `/home` payload idempotently.
+
+**Test cases:** Staging-disk-same-as-target rejection, 1.2× free-space check, FAT32 `> 4 GiB` file warning, SHA-256 read-back verification, and interrupted-restore resume.
+
+**Risks:** Large `/home` directories exceeding FAT32 `cidata` limits; support secondary `exfat`/`ext4` `OMARCHY_DATA` payload partition when needed.
+
+**Definition of done:** End-to-end export → Gunner single-boot install → first-login auto-restore completes in a VM without data loss or manual reconfiguration.
+
+## Phase 14 — macOS (`darwin`) source support & cross-platform distribution
+
+**Objective:** Add pure-Go (`CGO_ENABLED=0`) macOS environment migration (`internal/source/macos`) and hardware-aware dual-boot/compatibility diagnostics for Intel/T2 and Apple Silicon Macs.
+
+**Existing files to modify:** `scanner/internal/scan/platform_linux.go` (add `//go:build linux`), `scanner/internal/profile/profile.go`, `scanner/internal/manifest/manifest.go`, `schemas/setup_profile.schema.json`, `schemas/migration-manifest-v1.schema.json`, `scanner/internal/apps/catalog.json`, `scanner/cmd/omarchy-scan/main.go`.
+
+**New files:** `scanner/internal/scan/platform_darwin.go`, `scanner/internal/source/macos/` (`macos.go`, `hardware.go`, `applications.go`, `configuration.go`, `developer.go`, `plist.go`, `macos_test.go`), `scanner/cmd/omarchy-scan/cidata_darwin.go` (plus `cidata_windows.go`, `cidata_linux.go`).
+
+**Dependencies:** Phases 1–2.
+
+**Acceptance criteria:** `CGO_ENABLED=0 GOOS=darwin GOARCH=amd64` and `GOARCH=arm64` build cleanly from Linux CI. Schema and validators accept `"darwin"`. `cidata` auto-detection works via `diskutil list -plist` and `/Volumes/CIDATA`. Scanner inventories Homebrew (`brew:`/`cask:`), `.app` `Info.plist` (`bundle:`), `mas`, appearance/wallpapers (`Index.plist`/`desktoppicture.db` without triggering `osascript` TCC prompts), iTerm2/Terminal.app/Ghostty, and runtimes—without dumping macOS Keychain. Hardware diagnostics distinguish Intel/T2 (`linux-t2`, Startup Security, APFS resize, FileVault) from Apple Silicon (`arm64` non-bootable on `x86_64` ISO).
+
+**Test cases:** Mock `execx.Runner` unit tests for `plutil`, `brew info --json=v2`, `diskutil`, `system_profiler`, and `fdesetup` runnable on Linux CI; schema validation for `"darwin"` manifests.
+
+**Risks:** Gatekeeper quarantine on unsigned downloads and macOS TCC prompts; mitigate via Homebrew Tap distribution and Apple Developer ID signing/notarization.
+
+**Definition of done:** `omarchy-scan` runs on macOS (Intel & Apple Silicon), exports a valid bundle to `/Volumes/CIDATA`, and passes all CI unit tests.
+
 ## Cross-phase dependency and delivery notes
 
 - Phases 3 and 4 are parallelizable after schema decisions; phase 5 can build mock UI concurrently after service DTO freeze.

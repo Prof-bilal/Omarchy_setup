@@ -37,14 +37,15 @@ type ProgressEvent struct {
 // Inventory is the current scanner contract. The profile fields remain legacy v1
 // until the portable manifest is introduced in Phase 2.
 type Inventory struct {
-	DetectedApps []apps.Detected
-	Setup        profile.Setup
-	Style        profile.Style
-	Wallpaper    string
-	Homes        []string
-	Notes        []string
-	Diagnostics  []Diagnostic
-	Coverage     []Coverage
+	DetectedApps  []apps.Detected
+	SourceVersion string
+	Setup         profile.Setup
+	Style         profile.Style
+	Wallpaper     string
+	Homes         []string
+	Notes         []string
+	Diagnostics   []Diagnostic
+	Coverage      []Coverage
 }
 
 type Scanner interface {

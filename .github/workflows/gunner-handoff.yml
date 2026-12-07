@@ -1,0 +1,28 @@
+name: Gunner migration handoff
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install handoff tools
+        run: sudo apt-get update && sudo apt-get install -y git
+      - name: Fetch pinned Gunner source
+        env:
+          GUNNER_COMMIT: 6d67228f4763faa7cd985f4a091f4268d650f812
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/omacom/omarchy-iso.git "$RUNNER_TEMP/gunner"
+          git -C "$RUNNER_TEMP/gunner" fetch --depth=1 origin "$GUNNER_COMMIT"
+          git -C "$RUNNER_TEMP/gunner" checkout --detach "$GUNNER_COMMIT"
+      - name: Prepare and test migration handoff
+        run: |
+          set -euo pipefail
+          ./omarchy-integration/build-iso.sh --prepare "$RUNNER_TEMP/gunner"
+          ./omarchy-integration/test-cidata.sh "$RUNNER_TEMP/gunner"

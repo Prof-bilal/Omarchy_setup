@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "fonts": {
+    "cascadia code": {"name": "CaskaydiaCove Nerd Font", "pacman_pkg": "ttf-cascadia-code-nerd"},
+    "fira code": {"name": "FiraCode Nerd Font", "pacman_pkg": "ttf-firacode-nerd"},
+    "jetbrains mono": {"name": "JetBrainsMono Nerd Font", "pacman_pkg": "ttf-jetbrains-mono-nerd"}
+  }
+}

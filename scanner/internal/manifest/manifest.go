@@ -341,7 +341,7 @@ func (m Manifest) Validate() error {
 	if err != nil || created.Location() != time.UTC || created.UTC().Format(time.RFC3339Nano) != m.CreatedAt {
 		return errors.New("created_at must be a canonical UTC RFC3339 timestamp")
 	}
-	if m.Source.OS != "windows" && m.Source.OS != "linux" {
+	if m.Source.OS != "windows" && m.Source.OS != "linux" && m.Source.OS != "darwin" {
 		return errors.New("unsupported source OS")
 	}
 	if !safeText(m.Source.OSVersion, 128, true) || !safeToken(m.Source.ScannerVersion) || m.Source.Scopes == nil || len(m.Source.Scopes) > MaxScopes {

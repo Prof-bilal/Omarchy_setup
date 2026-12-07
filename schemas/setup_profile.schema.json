@@ -3,6 +3,8 @@
   "title": "setup_profile",
   "type": "object",
   "additionalProperties": false,
+  "if": {"properties": {"source_os": {"const": "darwin"}}},
+  "else": {"properties": {"hardware": {"properties": {"gpu_vendor": {"not": {"const": "apple"}}}}}},
   "required": [
     "schema_version",
     "source_os",
@@ -19,7 +21,8 @@
     "source_os": {
       "enum": [
         "linux",
-        "windows"
+        "windows",
+        "darwin"
       ]
     },
     "hardware": {
@@ -35,7 +38,8 @@
             "nvidia",
             "amd",
             "intel",
-            "unknown"
+            "unknown",
+            "apple"
           ]
         },
         "display_scale": {

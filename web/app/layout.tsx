@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Omarchy Setup Scanner & Auto-Config — v1 Concept",
+  title: "Omarchy Setup — Bring your workbench with you",
   description:
-    "Move from Windows (WSL2) or Linux to Omarchy without rebuilding your theme, dev runtimes, AI agents, or Git repos by hand.",
+    "Move from Windows, WSL2, or Linux to Omarchy without rebuilding your workbench by hand.",
 };
 
 export default function RootLayout({

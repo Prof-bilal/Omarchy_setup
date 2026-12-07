@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "packages": {
+    "btop": "btop",
+    "docker": "docker",
+    "fd": "fd",
+    "fzf": "fzf",
+    "gh": "github-cli",
+    "git": "git",
+    "jq": "jq",
+    "lazygit": "lazygit",
+    "neovim": "neovim",
+    "ripgrep": "ripgrep",
+    "tmux": "tmux",
+    "vscode": "code"
+  }
+}

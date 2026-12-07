@@ -93,3 +93,25 @@ func TestRejectArchiveEntry(t *testing.T) {
 		})
 	}
 }
+
+func TestSystemEntriesStayManualRecoveryOnly(t *testing.T) {
+	entries := SystemEntries(map[string][]byte{
+		"system/etc/hostname":    []byte("fixture\n"),
+		"system/etc/locale.conf": []byte("LANG=en_US.UTF-8\n"),
+		"system/etc/passwd":      []byte("must not be included"),
+	})
+	if len(entries) != 2 || entries[0].Name != "system/etc/hostname" || entries[1].Name != "system/etc/locale.conf" {
+		t.Fatalf("unexpected system entries: %+v", entries)
+	}
+	var encoded bytes.Buffer
+	if err := Pack(&encoded, "fixture passphrase", entries); err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Unpack(bytes.NewReader(encoded.Bytes()), "fixture passphrase")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decoded[0].Name != ".omarchy-setup/system/etc/hostname" || decoded[1].Name != ".omarchy-setup/system/etc/locale.conf" {
+		t.Fatalf("system entries were not marked manual-only: %+v", decoded)
+	}
+}

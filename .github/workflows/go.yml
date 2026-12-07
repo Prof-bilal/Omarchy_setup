@@ -13,10 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             packages: ./...
           - os: windows-latest
-            packages: ./internal/source/windows ./internal/scan ./cmd/omarchy-scan
+            packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan
+          - os: macos-latest
+            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan
+          - os: macos-15-intel
+            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -26,6 +30,39 @@ jobs:
           cache-dependency-path: scanner/go.sum
       - run: go test ${{ matrix.packages }}
         working-directory: scanner
+      - name: Run native Windows preflight smoke test
+        if: runner.os == 'Windows'
+        working-directory: scanner
+        shell: pwsh
+        run: |
+          go build -o omarchy-scan-native.exe ./cmd/omarchy-scan
+          $report = & .\omarchy-scan-native.exe --preflight | ConvertFrom-Json
+          if ($null -eq $report.checks -or $report.checks.Count -lt 9) {
+            throw "native Windows preflight returned an incomplete report"
+          }
+          $required = 'bitlocker','fast_startup','uefi_gpt','secure_boot','esp_size','shrinkable_space','storage_controller','gpu','wifi_chipset'
+          $ids = @($report.checks | ForEach-Object { $_.id })
+          foreach ($id in $required) {
+            if ($ids -notcontains $id) { throw "native Windows preflight omitted $id" }
+          }
+      - name: Export and inspect a native macOS CIDATA bundle
+        if: runner.os == 'macOS'
+        working-directory: scanner
+        shell: bash
+        run: |
+          test ! -e /Volumes/CIDATA
+          cidata_work=$(mktemp -d "$RUNNER_TEMP/omarchy-cidata.XXXXXX")
+          cidata_fixture=$(mktemp "$HOME/omarchy-cidata-fixture.XXXXXX")
+          trap 'rm -f -- "$cidata_fixture"' EXIT
+          printf 'native macOS CIDATA fixture\n' > "$cidata_fixture"
+          hdiutil create -size 64m -fs HFS+ -volname CIDATA "$cidata_work/cidata.dmg"
+          hdiutil attach -nobrowse "$cidata_work/cidata.dmg"
+          trap 'hdiutil detach /Volumes/CIDATA; rm -f -- "$cidata_fixture"' EXIT
+          CGO_ENABLED=0 go build -o "$cidata_work/omarchy-scan" ./cmd/omarchy-scan
+          "$cidata_work/omarchy-scan" --non-interactive --yes --bundle --files "$(basename "$cidata_fixture")"
+          "$cidata_work/omarchy-scan" --inspect-bundle /Volumes/CIDATA/migration-bundle
+          test "$(plutil -extract source.os raw -o - /Volumes/CIDATA/migration-bundle/manifest.json)" = darwin
+          test "$(plutil -extract selection.files.0.display_path raw -o - /Volumes/CIDATA/migration-bundle/manifest.json)" = "$(basename "$cidata_fixture")"
 
   build:
     runs-on: ubuntu-latest
@@ -38,6 +75,12 @@ jobs:
           - goos: windows
             goarch: amd64
             package: ./cmd/omarchy-scan
+          - goos: darwin
+            goarch: amd64
+            package: ./cmd/omarchy-scan
+          - goos: darwin
+            goarch: arm64
+            package: ./cmd/omarchy-scan
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v7
@@ -47,5 +90,6 @@ jobs:
       - run: go build ${{ matrix.package }}
         working-directory: scanner
         env:
+          CGO_ENABLED: '0'
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}

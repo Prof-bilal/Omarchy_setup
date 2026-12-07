@@ -1,0 +1,20 @@
+#cloud-config
+runcmd:
+  - |
+    set -eu
+    . /etc/os-release
+    case "$ID:$VERSION_ID" in
+      ubuntu:24.04) apt-get -o Acquire::Retries=1 update ;;
+      fedora:44) dnf -y makecache ;;
+      *) echo "Unexpected test guest: $ID $VERSION_ID"; exit 1 ;;
+    esac
+    mkdir -p /mnt/omarchy-restore-fixture
+    mount -o ro,nodev,nosuid /dev/disk/by-label/cidata /mnt/omarchy-restore-fixture
+    install -m 0755 /mnt/omarchy-restore-fixture/restore.test /run/omarchy-restore.test
+    umount /mnt/omarchy-restore-fixture
+    cd /run
+    OMARCHY_NATIVE_RESTORE_TEST="$ID" ./omarchy-restore.test -test.v -test.run '^TestNativePackageRestore$'
+    printf 'OMARCHY_VM_SMOKE_PASS:%s\n' "$ID"
+power_state:
+  mode: poweroff
+  timeout: 60

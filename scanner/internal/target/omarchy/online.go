@@ -157,6 +157,15 @@ func (r *runner) importVault() error {
 		if r.done(key) {
 			continue
 		}
+		if strings.HasPrefix(entry.Name, ".omarchy-setup/system/etc/") {
+			if err := r.record(key, "deferred", "allowlisted /etc file is encrypted for manual recovery; it is never written automatically"); err != nil {
+				return err
+			}
+			if status == "completed" {
+				status = "deferred"
+			}
+			continue
+		}
 		activate := true
 		if profile.AIPaths[entry.Name] != "" {
 			activate, err = r.ask("Activate " + entry.Name + " from the vault?")

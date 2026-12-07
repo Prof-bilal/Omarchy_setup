@@ -30,6 +30,9 @@ func destination(name string) string {
 	if !profile.SafePath(name) {
 		return ""
 	}
+	if rel, ok := strings.CutPrefix(name, "system/etc/"); ok && slices.Contains([]string{"hostname", "locale.conf", "vconsole.conf"}, rel) {
+		return ".omarchy-setup/system/etc/" + rel
+	}
 	if name == "gitconfig" {
 		return ".gitconfig"
 	}
@@ -44,6 +47,22 @@ func destination(name string) string {
 		return ".ssh/" + base
 	}
 	return ""
+}
+
+// SystemEntries returns the small allowlisted /etc payload for manual recovery.
+func SystemEntries(files map[string][]byte) []Entry {
+	keys := make([]string, 0, len(files))
+	for name := range files {
+		if destination(name) != "" {
+			keys = append(keys, name)
+		}
+	}
+	slices.Sort(keys)
+	entries := make([]Entry, 0, len(keys))
+	for _, name := range keys {
+		entries = append(entries, Entry{Name: name, Data: append([]byte(nil), files[name]...)})
+	}
+	return entries
 }
 
 func Collect(homes []string) []Entry {

@@ -6,6 +6,14 @@
 
 --------------------------------------------------------------------------------
 
+## Implementation baseline
+
+The project targets **Omarchy 4.6.0 x86_64** with a pinned Gunner build. Gunner reuses its read-only `cidata` mount to validate and stage the optional export, then delivers it to the installer-selected user after provisioning. Omarchy's `post-boot.d` hook starts the Go runner. Appearance updates use the Omarchy shell, `omarchy-theme-set`, and Lua-based monitor configuration. Package installation uses the existing databases or a user-approved full system upgrade. These decisions supersede the legacy installer, Waybar, and partial-upgrade commands described in the proposal below.
+
+The Windows scanner reviews locally detected apps against a versioned compatibility catalog. The optional `app_plan.json` records decisions. First login can install approved official Arch or verified Flathub apps and records manual follow-up for remaining apps. Existing bundles retain their original profile contract.
+
+The scanner and runner share Go 1.25 validation. The scanner supports an explicit `--include-vault` flag. See the [repository README](../../README.md) for the current build, setup, and recovery commands.
+
 ## Overview
 
 Omarchy Setup Scanner & Auto-Config (v1) enables developers migrating from Windows (including WSL2) or other Linux distributions to move their working environment to **Omarchy** (an Arch Linux + Hyprland developer environment) without manually reconfiguring themes, development runtimes, AI coding agents, and Git repositories.

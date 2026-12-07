@@ -101,11 +101,15 @@ func RemoteAuth(remote string) string {
 	return ""
 }
 func (p Setup) Validate() error {
-	if p.Version != 1 || (p.Source != "linux" && p.Source != "windows") || p.Apps == nil || p.Repos == nil || p.Runtimes == nil || p.AI == nil || !(p.Hardware.Scale >= 1 && p.Hardware.Scale <= 4) {
+	if p.Version != 1 || (p.Source != "linux" && p.Source != "windows" && p.Source != "darwin") || p.Apps == nil || p.Repos == nil || p.Runtimes == nil || p.AI == nil || !(p.Hardware.Scale >= 1 && p.Hardware.Scale <= 4) {
 		return errors.New("invalid setup profile header or display scale")
 	}
 	switch p.Hardware.GPU {
 	case "intel", "amd", "nvidia", "unknown":
+	case "apple":
+		if p.Source != "darwin" {
+			return errors.New("invalid GPU vendor for source OS")
+		}
 	default:
 		return errors.New("invalid GPU vendor")
 	}

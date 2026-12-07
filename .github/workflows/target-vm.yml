@@ -1,0 +1,54 @@
+name: Target VM restore
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/target-vm.yml'
+      - 'omarchy-integration/test-target-vm.sh'
+      - 'omarchy-integration/vm-smoke/**'
+      - 'scanner/**'
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: ubuntu
+            image: ubuntu-24.04-minimal-cloudimg-amd64.img
+            image_url: https://cloud-images.ubuntu.com/minimal/releases/noble/release/ubuntu-24.04-minimal-cloudimg-amd64.img
+            sums_url: https://cloud-images.ubuntu.com/minimal/releases/noble/release/SHA256SUMS
+          - target: fedora
+            image: Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
+            image_url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
+            sums_url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-44-1.7-x86_64-CHECKSUM
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install VM tools
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf xorriso
+      - name: Download and verify target image
+        working-directory: /tmp
+        env:
+          TARGET: ${{ matrix.target }}
+          IMAGE: ${{ matrix.image }}
+          IMAGE_URL: ${{ matrix.image_url }}
+          SUMS_URL: ${{ matrix.sums_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 5 --output "$IMAGE" "$IMAGE_URL"
+          curl --fail --location --retry 5 --output CHECKSUMS "$SUMS_URL"
+          if [ "$TARGET" = fedora ]; then
+            awk -v image="$IMAGE" '$2 == "(" image ")" { print $4 "  " image; found=1 } END { if (!found) exit 1 }' CHECKSUMS | sha256sum -c -
+          else
+            awk -v image="$IMAGE" '$2 == image || $2 == "*" image { print $1 "  " image; found=1 } END { if (!found) exit 1 }' CHECKSUMS | sha256sum -c -
+          fi
+      - name: Run native package and file restore
+        run: |
+          firmware=$(find /usr/share -type f \( -name OVMF_CODE_4M.fd -o -name OVMF.4m.fd \) -print -quit)
+          test -n "$firmware"
+          bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware"
