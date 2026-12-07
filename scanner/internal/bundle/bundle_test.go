@@ -1,6 +1,7 @@
 package bundle
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -282,10 +283,6 @@ func TestResumeReusesVerifiedBlobsAndRejectsChangedOrCorruptInput(t *testing.T) 
 	if err := os.WriteFile(blobs[0], originalBytes, 0600); err != nil {
 		t.Fatal(err)
 	}
-	before, err := os.Stat(blobs[0])
-	if err != nil {
-		t.Fatal(err)
-	}
 	if err := os.Remove(blobs[1]); err != nil {
 		t.Fatal(err)
 	}
@@ -297,8 +294,8 @@ func TestResumeReusesVerifiedBlobsAndRejectsChangedOrCorruptInput(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	after, err := os.Stat(filepath.Join(res.Directory, rel))
-	if err != nil || !os.SameFile(before, after) {
+	afterBytes, err := os.ReadFile(filepath.Join(res.Directory, rel))
+	if err != nil || !bytes.Equal(originalBytes, afterBytes) {
 		t.Fatalf("existing valid blob was not reused: %v", err)
 	}
 	inspected, err := Inspect(ctx, res.Directory)

@@ -49,6 +49,7 @@ jobs:
           fi
       - name: Run native package and file restore
         run: |
-          firmware=$(find /usr/share -type f \( -name OVMF_CODE_4M.fd -o -name OVMF.4m.fd \) -print -quit)
-          test -n "$firmware"
+          firmware=$(find /usr/share -type f \( -name OVMF.4m.fd -o -name OVMF_CODE.4m.fd -o -name OVMF_CODE_4M.fd \) -print -quit)
+          firmware=$(readlink -f -- "$firmware")
+          test -s "$firmware"
           bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware"
