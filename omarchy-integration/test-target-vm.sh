@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# != 3 || ($1 != ubuntu && $1 != fedora) ]]; then
-  echo "Usage: $0 ubuntu|fedora <verified-amd64-cloud-qcow2> <x86-64-UEFI-firmware>" >&2
+if [[ ($# != 3 && $# != 4) || ($1 != ubuntu && $1 != fedora) ]]; then
+  echo "Usage: $0 ubuntu|fedora <verified-amd64-cloud-qcow2> <x86-64-UEFI-firmware> [x86-64-UEFI-vars]" >&2
   exit 2
 fi
 distro=$1
 image=$(realpath -e -- "$2")
 firmware=$(realpath -e -- "$3")
+vars=${4:-}
+if [[ -n "$vars" ]]; then
+  vars=$(realpath -e -- "$vars")
+fi
 test -f "$image"
 test -f "$firmware"
+if [[ -n "$vars" ]]; then test -f "$vars"; fi
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d /tmp/omarchy-restore-vm.XXXXXX)
 printf 'VM test artifacts: %s\n' "$work"
@@ -33,11 +38,15 @@ fi
 qemu_args=(
   -nodefaults -machine "q35,accel=$accel" -smp 2 -m 1536
   -display none -monitor none -serial "file:$work/serial.log" -no-reboot
-  -bios "$firmware"
   -drive "file=$work/guest.qcow2,if=virtio,format=qcow2"
   -drive "file=$work/seed.iso,if=virtio,format=raw,readonly=on"
   -nic user,model=virtio-net-pci
 )
+if [[ -n "$vars" ]]; then
+  qemu_args+=( -drive "if=pflash,format=raw,readonly=on,file=$firmware" -drive "if=pflash,format=raw,file=$vars" )
+else
+  qemu_args+=( -bios "$firmware" )
+fi
 if ! timeout 15m qemu-system-x86_64 "${qemu_args[@]}"; then
   tail -n 100 "$work/serial.log" >&2
   exit 1
