@@ -1,4 +1,6 @@
 #cloud-config
+output:
+  all: "| tee -a /dev/ttyS0"
 runcmd:
   - |
     set -eu
