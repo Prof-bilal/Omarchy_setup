@@ -34,6 +34,8 @@ seed_files=(
 )
 xorriso -as mkisofs -quiet -volid cidata -joliet -rock -output "$work/seed.iso" -graft-points "${seed_files[@]}"
 qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$work/guest.qcow2" 8G
+truncate -s 32M "$work/results.raw"
+mkfs.ext4 -q -L omarchy-results "$work/results.raw"
 
 accel=tcg
 if [[ -r /dev/kvm && -w /dev/kvm ]]; then
@@ -44,6 +46,7 @@ qemu_args=(
   -display none -monitor none -serial "file:$work/serial.log" -no-reboot
   -drive "file=$work/guest.qcow2,if=virtio,format=qcow2"
   -drive "file=$work/seed.iso,media=cdrom,readonly=on"
+  -drive "file=$work/results.raw,if=virtio,format=raw"
   -nic user,model=virtio-net-pci
 )
 if [[ -n "$vars" ]]; then
@@ -55,7 +58,9 @@ if ! timeout 15m qemu-system-x86_64 "${qemu_args[@]}"; then
   tail -n 100 "$work/serial.log" >&2
   exit 1
 fi
-if ! grep -q "OMARCHY_VM_SMOKE_PASS:$distro" "$work/serial.log"; then
+result=$(debugfs -R 'cat /result' "$work/results.raw" 2>/dev/null || true)
+printf '%s\n' "$result"
+if ! grep -q '^result=pass$' <<<"$result"; then
   grep -En 'TestNativePackageRestore|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
   tail -n 40 "$work/serial.log" >&2
   exit 1
