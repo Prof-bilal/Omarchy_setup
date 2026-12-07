@@ -4,6 +4,7 @@ output:
 runcmd:
   - |
     set -eu
+    exec >/dev/ttyS0 2>&1
     . /etc/os-release
     case "$ID:$VERSION_ID" in
       ubuntu:24.04) apt-get -o Acquire::Retries=1 update ;;
