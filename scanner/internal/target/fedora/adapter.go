@@ -220,7 +220,7 @@ func (a Adapter) Apply(ctx context.Context, bundleDir string, m manifest.Manifes
 			if !slices.Contains(slices.Collect(maps.Values(explicitDnfPackages)), pkg) {
 				return target.ActionResult{ActionID: action.ID, Status: "failed"}, errors.New("package is outside the target policy")
 			}
-			if err := a.Runner.Run(ctx, "dnf", "install", "-y", "--refresh", "--", pkg); err != nil {
+			if err := a.Runner.Run(ctx, "dnf", "install", "-y", "--refresh", pkg); err != nil {
 				return target.ActionResult{ActionID: action.ID, Status: "failed"}, err
 			}
 			return target.ActionResult{ActionID: action.ID, Status: "completed"}, nil
