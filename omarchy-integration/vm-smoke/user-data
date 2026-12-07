@@ -7,20 +7,24 @@ runcmd:
     if [ -c /dev/ttyS0 ]; then exec >/dev/ttyS0 2>&1; else exec >/dev/console 2>&1; fi
     result_dir=/mnt/omarchy-results
     mkdir -p "$result_dir"
-    mount -L omarchy-results "$result_dir"
+    timeout 20 mount -L omarchy-results "$result_dir"
     result=failed
     result_file="$result_dir/result"
-    trap 'status=$?; printf "result=%s\nexit=%s\n" "$result" "$status" > "$result_file"; sync' EXIT
+    phase=setup
+    trap 'status=$?; printf "result=%s\nexit=%s\nphase=%s\n" "$result" "$status" "$phase" > "$result_file"; sync' EXIT
     . /etc/os-release
     case "$ID:$VERSION_ID" in
-      ubuntu:24.04) apt-get -o Acquire::Retries=1 update ;;
-      fedora:44) dnf -y makecache ;;
+      ubuntu:24.04) phase=package-metadata; timeout 180 apt-get -o Acquire::Retries=1 update ;;
+      fedora:44) : ;;
       *) echo "Unexpected test guest: $ID $VERSION_ID"; exit 1 ;;
     esac
+    phase=fixture-mount
     mkdir -p /mnt/omarchy-restore-fixture
-    mount -o ro,nodev,nosuid /dev/disk/by-label/cidata /mnt/omarchy-restore-fixture
+    timeout 20 mount -o ro,nodev,nosuid /dev/disk/by-label/cidata /mnt/omarchy-restore-fixture
+    phase=fixture-install
     install -m 0755 /mnt/omarchy-restore-fixture/restore.test /run/omarchy-restore.test
     umount /mnt/omarchy-restore-fixture
+    phase=restore-test
     cd /run
     OMARCHY_NATIVE_RESTORE_TEST="$ID" ./omarchy-restore.test -test.v -test.run '^TestNativePackageRestore$'
     result=pass
