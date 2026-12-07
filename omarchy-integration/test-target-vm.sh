@@ -55,9 +55,9 @@ if ! timeout 15m qemu-system-x86_64 "${qemu_args[@]}"; then
   tail -n 100 "$work/serial.log" >&2
   exit 1
 fi
-if ! rg -q "OMARCHY_VM_SMOKE_PASS:$distro" "$work/serial.log"; then
-  rg -n 'TestNativePackageRestore|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
+if ! grep -q "OMARCHY_VM_SMOKE_PASS:$distro" "$work/serial.log"; then
+  grep -En 'TestNativePackageRestore|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
   tail -n 40 "$work/serial.log" >&2
   exit 1
 fi
-rg 'TestNativePackageRestore|Restore complete|OMARCHY_VM_SMOKE_PASS' "$work/serial.log"
+grep -E 'TestNativePackageRestore|Restore complete|OMARCHY_VM_SMOKE_PASS' "$work/serial.log"
