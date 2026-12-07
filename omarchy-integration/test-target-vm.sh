@@ -18,6 +18,10 @@ if [[ -n "$vars" ]]; then test -f "$vars"; fi
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d /tmp/omarchy-restore-vm.XXXXXX)
 printf 'VM test artifacts: %s\n' "$work"
+if [[ -n "$vars" ]]; then
+  cp -- "$vars" "$work/OVMF_VARS.fd"
+  vars=$work/OVMF_VARS.fd
+fi
 
 (
   cd "$project/scanner"
