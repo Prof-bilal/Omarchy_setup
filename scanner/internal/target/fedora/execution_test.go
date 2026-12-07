@@ -57,7 +57,7 @@ func TestTargetReleaseAndPackageExecution(t *testing.T) {
 	if _, err := a.Apply(ctx, "", manifest.Manifest{}, action); !errors.Is(err, runner.err) {
 		t.Fatalf("transaction failure not returned: %v", err)
 	}
-	want := []string{"dnf", "install", "-y", "--", "fd-find"}
+	want := []string{"dnf", "install", "-y", "--refresh", "--", "fd-find"}
 	if !reflect.DeepEqual(runner.command, want) {
 		t.Fatalf("command = %q, want %q", runner.command, want)
 	}
