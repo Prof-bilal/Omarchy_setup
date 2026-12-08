@@ -54,6 +54,40 @@ func (a *App) ChooseDirectory(title string) (string, error) {
 	return wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{Title: title})
 }
 
+func relativePaths(root string, selected []string) ([]string, error) {
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]string, 0, len(selected))
+	seen := map[string]bool{}
+	for _, path := range selected {
+		path, err = filepath.Abs(path)
+		if err != nil {
+			return nil, err
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil || rel == "." || !filepath.IsLocal(rel) {
+			return nil, errors.New("selected paths must be inside the source home")
+		}
+		if !seen[rel] {
+			seen[rel] = true
+			result = append(result, rel)
+		}
+	}
+	return result, nil
+}
+
+func (a *App) ChooseFiles(sourceRoot string) ([]string, error) {
+	selected, err := wailsruntime.OpenMultipleFilesDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Title: "Choose files inside the source home", DefaultDirectory: sourceRoot,
+	})
+	if err != nil || len(selected) == 0 {
+		return nil, err
+	}
+	return relativePaths(sourceRoot, selected)
+}
+
 func (a *App) Scan() (engine.Inventory, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

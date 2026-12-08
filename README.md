@@ -21,7 +21,7 @@ The export creates `omarchy-setup/` next to the existing Gunner unattended-insta
 
 ### Desktop app (work in progress)
 
-The separate Wails app is in `scanner/cmd/omarchy-desktop`. It scans locally, lets you choose detected applications and source-home-relative file paths, exports and verifies a portable bundle, and previews a Linux target restore. The bundle can be moved to the destination; restore execution is supported only when the app runs on that Linux target. Windows and macOS can scan/export but cannot execute Linux restore actions.
+The separate Wails app is in `scanner/cmd/omarchy-desktop`. It scans locally, lets you choose detected applications and source-home-relative file paths with a native file picker, exports and verifies a portable bundle, and previews a Linux target restore. The bundle can be moved to the destination; restore execution is supported only when the app runs on that Linux target. Windows and macOS can scan/export but cannot execute Linux restore actions.
 
 Build the frontend before running the app. On Linux install GTK 3 and WebKitGTK 4.1 development libraries first (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu):
 
@@ -32,7 +32,7 @@ cd ../../..
 go run -tags webkit2_41 ./cmd/omarchy-desktop
 ```
 
-On Windows and macOS, use the same frontend commands and run `go run ./cmd/omarchy-desktop` from `scanner/`. The current file selection accepts one relative path per line; it does not yet provide a file tree, size estimate, sensitive-data consent flow, installable packages, or full compatibility review. Those phase gates remain open.
+On Windows and macOS, use the same frontend commands and run `go run ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts picker-selected files or one relative path per line; it does not yet provide a file tree, size estimate, sensitive-data consent flow, installable packages, or full compatibility review. Those phase gates remain open.
 
 ### CLI compatibility contract
 

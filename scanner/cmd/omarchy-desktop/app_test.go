@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
@@ -61,5 +63,23 @@ func TestOperationIsExclusiveAndCancelable(t *testing.T) {
 		t.Fatal(err)
 	} else {
 		nextDone()
+	}
+}
+
+func TestRelativePathsRejectOutsideAndDeduplicate(t *testing.T) {
+	root := t.TempDir()
+	inside := filepath.Join(root, "Documents", "note.txt")
+	if err := os.MkdirAll(filepath.Dir(inside), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(inside, []byte("x"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := relativePaths(root, []string{inside, inside})
+	if err != nil || len(got) != 1 || got[0] != filepath.Join("Documents", "note.txt") {
+		t.Fatalf("unexpected relative selection %v: %v", got, err)
+	}
+	if _, err := relativePaths(root, []string{filepath.Dir(root)}); err == nil {
+		t.Fatal("outside path accepted")
 	}
 }
