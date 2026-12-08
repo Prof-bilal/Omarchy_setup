@@ -14,6 +14,7 @@ import (
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/scan"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/selection"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/target"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -142,6 +143,24 @@ type ExportResult struct {
 	BundleID       string `json:"bundle_id"`
 	ManifestDigest string `json:"manifest_digest"`
 	Files          int    `json:"files"`
+}
+
+type FileEstimate struct {
+	Files     int      `json:"files"`
+	Bytes     int64    `json:"bytes"`
+	Omissions []string `json:"omissions"`
+}
+
+func (a *App) EstimateFiles(sourceRoot string, paths []string) (FileEstimate, error) {
+	selected, err := selection.Build(a.ctx, sourceRoot, paths, selection.DefaultPolicy())
+	if err != nil {
+		return FileEstimate{}, err
+	}
+	result := FileEstimate{Files: len(selected.Candidates), Bytes: selected.TotalBytes, Omissions: []string{}}
+	for _, omission := range selected.Omissions {
+		result.Omissions = append(result.Omissions, omission.Reason)
+	}
+	return result, nil
 }
 
 func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []string) (ExportResult, error) {

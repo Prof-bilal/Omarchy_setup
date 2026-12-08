@@ -83,3 +83,25 @@ func TestRelativePathsRejectOutsideAndDeduplicate(t *testing.T) {
 		t.Fatal("outside path accepted")
 	}
 }
+
+func TestEstimateFilesUsesExportSelectionPolicy(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, ".cache"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("hello"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".cache", "tmp"), []byte("ignored"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp()
+	app.startup(context.Background())
+	got, err := app.EstimateFiles(root, []string{"notes.txt", ".cache"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Files != 1 || got.Bytes != 5 || len(got.Omissions) != 1 {
+		t.Fatalf("estimate did not match export policy: %+v", got)
+	}
+}

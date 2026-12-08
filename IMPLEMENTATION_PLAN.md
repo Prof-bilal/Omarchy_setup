@@ -133,7 +133,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 5 — Create Wails desktop shell
 
-**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; the correctly tagged Linux app builds and opens locally, and the Windows x64 app cross-build passes. Native macOS runner validation, installable packaging and accessibility acceptance remain pending. CI uses the required `desktop,production` tags.
+**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; the correctly tagged app builds natively on Linux, Windows, Intel macOS and Apple Silicon macOS. Installable packaging and accessibility acceptance remain pending. CI uses the required `desktop,production` tags.
 
 **Objective:** Build an installable desktop shell and typed Go-to-React boundary, initially with mock services.
 
@@ -153,7 +153,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 6 — Connect GUI to scan, review, plan and verified backup
 
-**Status:** Scan, app inclusion choices, explicit-path verified bundle export, bundle inspection, target-side planning, explicit restore approval, progress/cancel and the shared durable restore state are connected. The file picker/estimate, full compatibility and developer inventory review, sensitive-data consent, and native end-to-end acceptance remain pending.
+**Status:** Scan, app inclusion choices, explicit-path verified bundle export, policy-aligned file count/size estimates, bundle inspection, target-side planning, explicit restore approval, progress/cancel and the shared durable restore state are connected. A navigable file tree, full compatibility decisions, secure vault consent/passphrase UI, and native end-to-end acceptance remain pending.
 
 **Objective:** Deliver the first real desktop journey using the shared Go engine: scan Windows, review inventory/selections, choose destination, export and verify.
 

@@ -32,7 +32,7 @@ cd ../../..
 go run -tags desktop,production,webkit2_41 ./cmd/omarchy-desktop
 ```
 
-On Windows and macOS, use the same frontend commands and run `go run -tags desktop,production ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts picker-selected files or one relative path per line; it does not yet provide a file tree, size estimate, sensitive-data consent flow, installable packages, or full compatibility review. Those phase gates remain open.
+On Windows and macOS, use the same frontend commands and run `go run -tags desktop,production ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts picker-selected files or one relative path per line. The selection screen can estimate the payload size and shows entries omitted by export policy. A navigable file tree, secure vault consent/passphrase UI, installable packages, and full compatibility review remain open.
 
 ### CLI compatibility contract
 
