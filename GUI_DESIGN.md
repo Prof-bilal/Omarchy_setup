@@ -1,6 +1,6 @@
 # Desktop GUI Design
 
-**Status:** Product/UI specification only. The current `web/` directory is a Next.js concept site. This proposes a separate Wails + React + TypeScript desktop application whose Go bindings call application services; the frontend contains no scanner, backup, compatibility or restore business rules.
+**Status:** Specification for the separate Wails + React + TypeScript desktop application in `scanner/cmd/omarchy-desktop`; `web/` remains the independent Next.js concept site. The current desktop build connects scan, application inclusion, verified bundle export, bundle inspection, target planning and approved target-side restore. Requirements below remain acceptance criteria; file-tree/size selection, sensitive-data consent, full inventory and compatibility review, native packaging, and accessibility/end-to-end acceptance are still open.
 
 ## Product principles
 
