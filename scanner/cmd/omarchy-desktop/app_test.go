@@ -9,9 +9,12 @@ import (
 	"testing"
 
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/bundle"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/manifest"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/vault"
 )
 
 func TestSelectAppsKeepsOnlyChosenCatalogMatches(t *testing.T) {
@@ -51,6 +54,78 @@ func TestExportRequiresSensitiveConsentAndVaultPassphraseTogether(t *testing.T) 
 	}
 	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, false, "secret"); err == nil {
 		t.Fatal("passphrase without explicit sensitive consent was accepted")
+	}
+}
+
+func TestRestoreVaultRequiresApprovalAndNeverOverwrites(t *testing.T) {
+	output := t.TempDir()
+	targetHome := t.TempDir()
+	t.Setenv("HOME", targetHome)
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(targetHome, ".ssh")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := bundle.Export(context.Background(), bundle.ExportRequest{
+		OutputDir: output, BaseManifest: vaultTestManifest(),
+		VaultEntries: []vault.Entry{
+			{Name: "ssh/id_ed25519", Data: []byte("private key")},
+			{Name: "gitconfig", Data: []byte("[user]\nname = \"Test\"\n")},
+		},
+		VaultPassphrase: "test passphrase",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp()
+	app.startup(context.Background())
+	dir := filepath.Join(output, bundle.Directory)
+	if _, err := app.RestoreVault(dir, "test passphrase", false); err == nil {
+		t.Fatal("vault restore without explicit approval succeeded")
+	}
+	if _, err := app.RestoreVault(dir, "wrong passphrase", true); err == nil {
+		t.Fatal("vault restore accepted a wrong passphrase")
+	}
+	report, err := app.RestoreVault(dir, "test passphrase", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Results) != 2 || report.Results[0].Status != "failed" || report.Results[1].Status != "completed" {
+		t.Fatalf("unexpected safe restore results: %+v", report.Results)
+	}
+	if _, err := os.Stat(filepath.Join(outside, "id_ed25519")); !os.IsNotExist(err) {
+		t.Fatalf("vault write escaped through target symlink: %v", err)
+	}
+	if err := os.Remove(filepath.Join(targetHome, ".ssh")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(targetHome, ".ssh"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(targetHome, ".ssh", "id_ed25519"), []byte("existing"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	report, err = app.RestoreVault(dir, "test passphrase", true)
+	if err != nil || report.Results[0].Status != "skipped" || report.Results[1].Status != "skipped" {
+		t.Fatalf("existing target files were not preserved: %+v, %v", report, err)
+	}
+	data, err := os.ReadFile(filepath.Join(targetHome, ".ssh", "id_ed25519"))
+	if err != nil || string(data) != "existing" {
+		t.Fatalf("existing secret was overwritten: %q, %v", data, err)
+	}
+}
+
+func vaultTestManifest() manifest.Manifest {
+	coverage := []manifest.Coverage{}
+	for _, category := range []string{"hardware", "applications", "developer-tools", "repositories", "files", "settings", "sensitive"} {
+		coverage = append(coverage, manifest.Coverage{Category: category, Source: "test", Status: "complete", Reason: "none"})
+	}
+	return manifest.Manifest{
+		Format: manifest.Format, SchemaVersion: manifest.SchemaVersion,
+		Source:    manifest.Source{OS: "linux", ScannerVersion: "test", Scopes: []string{"local"}},
+		Inventory: manifest.Inventory{Hardware: []manifest.HardwareFact{}, Applications: []manifest.Application{}, DeveloperTools: []manifest.DeveloperTool{}, Repositories: []manifest.Repository{}, Settings: []manifest.Setting{}},
+		Coverage:  coverage,
+		Selection: manifest.Selection{Applications: []string{}, DeveloperTools: []string{}, Repositories: []string{}, Files: []manifest.File{}, Settings: []string{}},
+		Omissions: []manifest.Omission{}, Integrity: manifest.Integrity{Algorithm: "sha256"},
 	}
 }
 

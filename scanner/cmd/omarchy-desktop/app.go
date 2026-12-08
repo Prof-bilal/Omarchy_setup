@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,6 +15,8 @@ import (
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/bundle"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/payload"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/scan"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/selection"
@@ -222,6 +225,7 @@ type ExportResult struct {
 	BundleID       string `json:"bundle_id"`
 	ManifestDigest string `json:"manifest_digest"`
 	Files          int    `json:"files"`
+	Sensitive      bool   `json:"sensitive"`
 }
 
 type FileEstimate struct {
@@ -315,7 +319,8 @@ func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []s
 		return ExportResult{}, err
 	}
 	return ExportResult{Directory: exported.Directory, BundleID: exported.Manifest.BundleID,
-		ManifestDigest: exported.Manifest.Integrity.ManifestDigest, Files: len(exported.Manifest.Selection.Files)}, nil
+		ManifestDigest: exported.Manifest.Integrity.ManifestDigest, Files: len(exported.Manifest.Selection.Files),
+		Sensitive: exported.Manifest.Selection.Sensitive.Included}, nil
 }
 
 func (a *App) BuildPlan(dir, targetID string, choices target.UserChoices) (restore.Plan, error) {
@@ -347,6 +352,127 @@ func (a *App) Restore(dir string, plan restore.Plan, approved bool) (restore.Rep
 	return restore.Execute(ctx, dir, adapter, plan, statePath, true, func(event restore.Event) {
 		wailsruntime.EventsEmit(a.ctx, "restore:progress", event)
 	})
+}
+
+type VaultFileResult struct {
+	Name    string `json:"name"`
+	Status  string `json:"status"`
+	Message string `json:"message"`
+}
+
+type VaultRestoreReport struct {
+	Results []VaultFileResult `json:"results"`
+}
+
+func ensureVaultParent(root *os.Root, parent string) error {
+	current := ""
+	for _, part := range strings.Split(filepath.ToSlash(parent), "/") {
+		if part == "" || part == "." {
+			continue
+		}
+		current = filepath.Join(current, filepath.FromSlash(part))
+		info, err := root.Lstat(current)
+		if errors.Is(err, os.ErrNotExist) {
+			if err := root.Mkdir(current, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+				return err
+			}
+			info, err = root.Lstat(current)
+		}
+		if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return errors.New("vault destination parent is not a safe directory")
+		}
+	}
+	return nil
+}
+
+func (a *App) RestoreVault(dir, passphrase string, approved bool) (VaultRestoreReport, error) {
+	if runtime.GOOS != "linux" {
+		return VaultRestoreReport{}, errors.New("encrypted vault import is supported only on Linux targets")
+	}
+	if !approved {
+		return VaultRestoreReport{}, restore.ErrApprovalRequired
+	}
+	if strings.TrimSpace(passphrase) == "" {
+		return VaultRestoreReport{}, errors.New("vault passphrase is required")
+	}
+	ctx, done, err := a.beginOperation()
+	if err != nil {
+		return VaultRestoreReport{}, err
+	}
+	defer done()
+	inspected, err := bundle.Inspect(ctx, dir)
+	if err != nil {
+		return VaultRestoreReport{}, err
+	}
+	if !inspected.Manifest.Selection.Sensitive.Included {
+		return VaultRestoreReport{}, errors.New("bundle has no encrypted sensitive archive")
+	}
+	archiveRoot, err := os.OpenRoot(dir)
+	if err != nil {
+		return VaultRestoreReport{}, err
+	}
+	defer archiveRoot.Close()
+	archive, err := archiveRoot.Open("sensitive.age")
+	if err != nil {
+		return VaultRestoreReport{}, err
+	}
+	if err := payload.VerifyReader(ctx, archive, inspected.Manifest.Selection.Sensitive.SHA256, inspected.Manifest.Selection.Sensitive.Size); err != nil {
+		_ = archive.Close()
+		return VaultRestoreReport{}, err
+	}
+	if _, err := archive.Seek(0, io.SeekStart); err != nil {
+		_ = archive.Close()
+		return VaultRestoreReport{}, err
+	}
+	entries, unpackErr := vault.Unpack(archive, passphrase)
+	closeErr := archive.Close()
+	if err := errors.Join(unpackErr, closeErr); err != nil {
+		return VaultRestoreReport{}, err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return VaultRestoreReport{}, err
+	}
+	targetRoot, err := os.OpenRoot(home)
+	if err != nil {
+		return VaultRestoreReport{}, err
+	}
+	defer targetRoot.Close()
+	report := VaultRestoreReport{Results: make([]VaultFileResult, 0, len(entries))}
+	for _, entry := range entries {
+		if err := ctx.Err(); err != nil {
+			return report, err
+		}
+		if !profile.SafePath(entry.Name) || !filepath.IsLocal(filepath.FromSlash(entry.Name)) {
+			return report, errors.New("decrypted vault contained an unsafe destination")
+		}
+		parent := filepath.Dir(filepath.FromSlash(entry.Name))
+		if err := ensureVaultParent(targetRoot, parent); err != nil {
+			report.Results = append(report.Results, VaultFileResult{Name: entry.Name, Status: "failed", Message: err.Error()})
+			continue
+		}
+		file, err := targetRoot.OpenFile(filepath.FromSlash(entry.Name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if errors.Is(err, os.ErrExist) {
+			report.Results = append(report.Results, VaultFileResult{Name: entry.Name, Status: "skipped", Message: "target file already exists; it was not overwritten"})
+			continue
+		}
+		if err != nil {
+			report.Results = append(report.Results, VaultFileResult{Name: entry.Name, Status: "failed", Message: err.Error()})
+			continue
+		}
+		written, writeErr := file.Write(entry.Data)
+		closeErr := file.Close()
+		if writeErr != nil || closeErr != nil || written != len(entry.Data) {
+			_ = targetRoot.Remove(filepath.FromSlash(entry.Name))
+			report.Results = append(report.Results, VaultFileResult{Name: entry.Name, Status: "failed", Message: "could not write complete vault entry"})
+			continue
+		}
+		report.Results = append(report.Results, VaultFileResult{Name: entry.Name, Status: "completed", Message: "decrypted file restored without overwriting existing data"})
+	}
+	return report, nil
 }
 
 func (a *App) CancelOperation() {
