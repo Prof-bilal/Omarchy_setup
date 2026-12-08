@@ -216,4 +216,9 @@ func TestNativePackageRestore(t *testing.T) {
 	if err := run(ctx, args); err != nil {
 		t.Fatalf("completed restore could not be retried: %v", err)
 	}
+	if marker := os.Getenv("OMARCHY_NATIVE_RESTORE_RESULT"); marker != "" {
+		if err := os.WriteFile(marker, []byte("passed\n"), 0600); err != nil {
+			t.Fatalf("write native restore test marker: %v", err)
+		}
+	}
 }

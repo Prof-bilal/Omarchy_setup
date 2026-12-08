@@ -32,7 +32,7 @@ seed_files=(
   "user-data=$project/omarchy-integration/vm-smoke/user-data"
   "restore.test=$work/restore.test"
 )
-xorriso -as mkisofs -quiet -volid cidata -joliet -rock -output "$work/seed.iso" -graft-points "${seed_files[@]}"
+xorriso -as mkisofs -quiet -volid CIDATA -joliet -rock -output "$work/seed.iso" -graft-points "${seed_files[@]}"
 qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$work/guest.qcow2" 8G
 truncate -s 32M "$work/results.raw"
 mkfs.ext4 -q -L omarchy-results "$work/results.raw"
@@ -54,6 +54,9 @@ if [[ -n "$vars" ]]; then
 else
   qemu_args+=( -bios "$firmware" )
 fi
+if [[ "$distro" == ubuntu ]]; then
+  qemu_args+=( -smbios type=1,serial=ds=nocloud )
+fi
 if ! timeout 15m qemu-system-x86_64 "${qemu_args[@]}"; then
   tail -n 100 "$work/serial.log" >&2
   exit 1
@@ -66,4 +69,9 @@ if ! grep -q '^result=pass$' <<<"$result"; then
   tail -n 40 "$work/serial.log" >&2
   exit 1
 fi
-grep -E 'TestNativePackageRestore|Restore complete|OMARCHY_VM_SMOKE_PASS' "$work/serial.log"
+if ! grep -q '^native_test=pass$' <<<"$result"; then
+	grep -En 'TestNativePackageRestore|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
+	tail -n 40 "$work/serial.log" >&2
+	exit 1
+fi
+grep -E 'TestNativePackageRestore|Restore complete|OMARCHY_VM_SMOKE_PASS' "$work/serial.log" || printf 'VM test passed; result volume records native_test=pass\n'
