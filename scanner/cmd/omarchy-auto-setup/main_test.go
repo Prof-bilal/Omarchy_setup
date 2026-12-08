@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/bundle"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/gunner"
@@ -219,6 +220,63 @@ func TestNativePackageRestore(t *testing.T) {
 	if marker := os.Getenv("OMARCHY_NATIVE_RESTORE_RESULT"); marker != "" {
 		if err := os.WriteFile(marker, []byte("passed\n"), 0600); err != nil {
 			t.Fatalf("write native restore test marker: %v", err)
+		}
+	}
+}
+
+func TestNativeWindowsSourceBundle(t *testing.T) {
+	distro := os.Getenv("OMARCHY_NATIVE_RESTORE_TEST")
+	bundleDir := os.Getenv("OMARCHY_WINDOWS_SOURCE_BUNDLE")
+	if distro == "" || bundleDir == "" {
+		t.Skip("Windows-source restore test is opt-in inside the disposable target VM")
+	}
+	if os.Geteuid() != 0 {
+		t.Fatal("native Windows-source restore test requires guest root")
+	}
+	if distro != "ubuntu" && distro != "fedora" {
+		t.Fatalf("unexpected target distro %q", distro)
+	}
+	inspected, err := bundle.Inspect(context.Background(), bundleDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inspected.Manifest.Source.OS != "windows" || len(inspected.Manifest.Selection.Files) != 1 {
+		t.Fatalf("unexpected imported source bundle: OS=%q files=%d", inspected.Manifest.Source.OS, len(inspected.Manifest.Selection.Files))
+	}
+	const relativePath = ".omarchy-cross-platform-proof"
+	if inspected.Manifest.Selection.Files[0].DisplayPath != relativePath {
+		t.Fatalf("source bundle contains %q, want %q", inspected.Manifest.Selection.Files[0].DisplayPath, relativePath)
+	}
+
+	home := t.TempDir()
+	targetPath := filepath.Join(home, filepath.FromSlash(relativePath))
+	if err := os.WriteFile(targetPath, []byte("preserve existing target data"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"restore-bundle", "--target", distro, "--target-home", home, "--skip-packages", "--yes", bundleDir}
+	if err := run(context.Background(), args); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("restore should preserve an existing target file, got %v", err)
+	}
+	data, err := os.ReadFile(targetPath)
+	if err != nil || string(data) != "preserve existing target data" {
+		t.Fatalf("existing target file changed: %q, %v", data, err)
+	}
+	if err := os.Remove(targetPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(context.Background(), args); err != nil {
+		t.Fatalf("restore Windows-produced bundle: %v", err)
+	}
+	data, err = os.ReadFile(targetPath)
+	if err != nil || string(data) != "windows source fixture\n" {
+		t.Fatalf("restored Windows file = %q, %v", data, err)
+	}
+	if err := run(context.Background(), args); err != nil {
+		t.Fatalf("idempotent retry of Windows-produced bundle: %v", err)
+	}
+	if marker := os.Getenv("OMARCHY_WINDOWS_SOURCE_RESULT"); marker != "" {
+		if err := os.WriteFile(marker, []byte("passed\n"), 0600); err != nil {
+			t.Fatalf("write Windows-source restore marker: %v", err)
 		}
 	}
 }

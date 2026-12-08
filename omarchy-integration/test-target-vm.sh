@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ ($# != 3 && $# != 4) || ($1 != ubuntu && $1 != fedora) ]]; then
-  echo "Usage: $0 ubuntu|fedora <verified-amd64-cloud-qcow2> <x86-64-UEFI-firmware> [x86-64-UEFI-vars]" >&2
+if [[ ($# != 3 && $# != 4 && $# != 5) || ($1 != ubuntu && $1 != fedora) ]]; then
+  echo "Usage: $0 ubuntu|fedora <verified-amd64-cloud-qcow2> <x86-64-UEFI-firmware> [x86-64-UEFI-vars [windows-source-bundle]]" >&2
   exit 2
 fi
 distro=$1
 image=$(realpath -e -- "$2")
 firmware=$(realpath -e -- "$3")
 vars=${4:-}
+windows_bundle=${5:-}
 if [[ -n "$vars" ]]; then
   vars=$(realpath -e -- "$vars")
+fi
+if [[ -n "$windows_bundle" ]]; then
+  windows_bundle=$(realpath -e -- "$windows_bundle")
+  test -d "$windows_bundle"
 fi
 test -f "$image"
 test -f "$firmware"
@@ -32,6 +37,9 @@ seed_files=(
   "user-data=$project/omarchy-integration/vm-smoke/user-data"
   "restore.test=$work/restore.test"
 )
+if [[ -n "$windows_bundle" ]]; then
+  seed_files+=("windows-source-bundle=$windows_bundle")
+fi
 xorriso -as mkisofs -quiet -volid CIDATA -joliet -rock -output "$work/seed.iso" -graft-points "${seed_files[@]}"
 qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$work/guest.qcow2" 8G
 truncate -s 32M "$work/results.raw"
@@ -73,5 +81,10 @@ if ! grep -q '^native_test=pass$' <<<"$result"; then
 	grep -En 'TestNativePackageRestore|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
 	tail -n 40 "$work/serial.log" >&2
 	exit 1
+fi
+if [[ -n "$windows_bundle" ]] && ! grep -q '^windows_source_test=pass$' <<<"$result"; then
+  grep -En 'TestNativeWindowsSourceBundle|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
+  tail -n 40 "$work/serial.log" >&2
+  exit 1
 fi
 grep -E 'TestNativePackageRestore|Restore complete|OMARCHY_VM_SMOKE_PASS' "$work/serial.log" || printf 'VM test passed; result volume records native_test=pass\n'

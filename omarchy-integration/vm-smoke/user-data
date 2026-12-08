@@ -10,9 +10,10 @@ runcmd:
     timeout 20 mount -L omarchy-results "$result_dir"
     result=failed
     native_test=not-run
+    windows_source_test=not-run
     result_file="$result_dir/result"
     phase=setup
-    trap 'status=$?; printf "result=%s\nexit=%s\nphase=%s\nnative_test=%s\n" "$result" "$status" "$phase" "$native_test" > "$result_file"; sync' EXIT
+    trap 'status=$?; printf "result=%s\nexit=%s\nphase=%s\nnative_test=%s\nwindows_source_test=%s\n" "$result" "$status" "$phase" "$native_test" "$windows_source_test" > "$result_file"; sync' EXIT
     . /etc/os-release
     case "$ID:$VERSION_ID" in
       ubuntu:24.04) phase=package-metadata; timeout 180 apt-get -o Acquire::Retries=1 update ;;
@@ -24,11 +25,23 @@ runcmd:
     timeout 20 mount -o ro,nodev,nosuid /dev/disk/by-label/CIDATA /mnt/omarchy-restore-fixture
     phase=fixture-install
     install -m 0755 /mnt/omarchy-restore-fixture/restore.test /run/omarchy-restore.test
+    if [ -d /mnt/omarchy-restore-fixture/windows-source-bundle ]; then
+      cp -a /mnt/omarchy-restore-fixture/windows-source-bundle /var/tmp/windows-source-bundle
+    fi
     umount /mnt/omarchy-restore-fixture
     phase=restore-test
     cd /run
     OMARCHY_NATIVE_RESTORE_TEST="$ID" OMARCHY_NATIVE_RESTORE_RESULT="$result_dir/native-test" ./omarchy-restore.test -test.v -test.run '^TestNativePackageRestore$'
     test -s "$result_dir/native-test"
+    if [ -d /var/tmp/windows-source-bundle ]; then
+      phase=windows-source-restore-test
+      OMARCHY_NATIVE_RESTORE_TEST="$ID" \
+        OMARCHY_WINDOWS_SOURCE_BUNDLE=/var/tmp/windows-source-bundle \
+        OMARCHY_WINDOWS_SOURCE_RESULT="$result_dir/windows-source-test" \
+        ./omarchy-restore.test -test.v -test.run '^TestNativeWindowsSourceBundle$'
+      test -s "$result_dir/windows-source-test"
+      windows_source_test=pass
+    fi
     result=pass
     native_test=pass
     printf 'OMARCHY_VM_SMOKE_PASS:%s\n' "$ID"

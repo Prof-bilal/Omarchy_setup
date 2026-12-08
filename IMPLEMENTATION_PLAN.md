@@ -245,6 +245,8 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 11 — Cross-platform end-to-end, release and support readiness
 
+**Status:** A hosted end-to-end gate now exports a real universal bundle on a Windows runner, transfers it as a build artifact, then restores the selected file inside native Ubuntu 24.04 and Fedora 44 VMs. The first run of this cross-source path is pending; Omarchy/Gunner full-install proof and signed/reproducible distribution remain open.
+
 **Objective:** Prove the complete Windows-to-supported-Linux journey, preserve old paths and prepare signed distribution.
 
 **Existing files to modify:** root `README.md`, web marketing copy, `omarchy-integration/test-cidata.sh`, all relevant tests and CI configuration.

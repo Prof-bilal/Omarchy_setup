@@ -13,7 +13,40 @@ permissions:
   contents: read
 
 jobs:
+  windows-source:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v7
+        with:
+          go-version: 1.26.x
+          cache-dependency-path: scanner/go.sum
+      - name: Export a native Windows source bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fixture = Join-Path $env:USERPROFILE '.omarchy-cross-platform-proof'
+          [System.IO.File]::WriteAllText($fixture, "windows source fixture`n", [System.Text.UTF8Encoding]::new($false))
+          $output = Join-Path $env:RUNNER_TEMP 'windows-source-export'
+          New-Item -ItemType Directory -Path $output | Out-Null
+          Push-Location scanner
+          try {
+            go run ./cmd/omarchy-scan --non-interactive --yes --bundle --files .omarchy-cross-platform-proof --out $output
+          } finally { Pop-Location }
+          $manifest = Get-Content (Join-Path $output 'migration-bundle/manifest.json') -Raw | ConvertFrom-Json
+          if ($manifest.source.os -ne 'windows') { throw "Expected Windows source metadata; got $($manifest.source.os)" }
+          if ($manifest.selection.files.Count -ne 1 -or $manifest.selection.files[0].display_path -ne '.omarchy-cross-platform-proof') {
+            throw 'Windows bundle did not contain the selected proof file'
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-source-bundle
+          path: ${{ runner.temp }}/windows-source-export/migration-bundle
+          if-no-files-found: error
+          retention-days: 1
+
   restore:
+    needs: windows-source
     strategy:
       fail-fast: false
       matrix:
@@ -29,6 +62,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: windows-source-bundle
+          path: /tmp/windows-source-bundle
       - name: Install VM tools
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf xorriso
       - name: Download and verify target image
@@ -53,10 +90,10 @@ jobs:
           if [[ -n "$firmware" ]]; then
             firmware=$(readlink -f -- "$firmware")
             test -s "$firmware"
-            bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware"
+            bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware" "" /tmp/windows-source-bundle
           else
             firmware=$(find /usr/share -type f \( -name OVMF_CODE_4M.fd -o -name OVMF_CODE.4m.fd \) -print -quit)
             vars=$(find "$(dirname "$firmware")" -type f \( -name OVMF_VARS_4M.fd -o -name OVMF_VARS.4m.fd \) -print -quit)
             test -s "$firmware" -a -s "$vars"
-            bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware" "$vars"
+            bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware" "$vars" /tmp/windows-source-bundle
           fi
