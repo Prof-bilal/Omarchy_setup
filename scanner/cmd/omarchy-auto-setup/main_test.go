@@ -261,6 +261,19 @@ func TestNativeWindowsSourceBundle(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bundleDir, "manifest.json"), manifestData, 0600); err != nil {
 		t.Fatal(err)
 	}
+	journalPath := filepath.Join(bundleDir, bundle.JournalFile)
+	journalData, err := os.ReadFile(journalPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var journal bundle.Journal
+	if err := json.Unmarshal(journalData, &journal); err != nil {
+		t.Fatal(err)
+	}
+	journal.ManifestDigest = inspected.Manifest.Integrity.ManifestDigest
+	if err := bundle.WriteJournal(bundleDir, journal); err != nil {
+		t.Fatal(err)
+	}
 
 	home := t.TempDir()
 	targetPath := filepath.Join(home, filepath.FromSlash(relativePath))
