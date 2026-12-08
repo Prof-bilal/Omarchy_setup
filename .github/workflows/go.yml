@@ -32,7 +32,7 @@ jobs:
           cache-dependency-path: scanner/cmd/omarchy-desktop/frontend/package-lock.json
       - name: Build desktop frontend assets
         working-directory: scanner/cmd/omarchy-desktop/frontend
-        run: npm ci && npm run build
+        run: npm ci && npm audit && npm run build
       - uses: actions/setup-go@v7
         with:
           go-version: 1.26.x
