@@ -250,6 +250,7 @@ func TestNativeWindowsSourceBundle(t *testing.T) {
 	}
 	// This test proves portable file restore; runtime installation is covered by its own VM test.
 	inspected.Manifest.Inventory.DeveloperTools = []manifest.DeveloperTool{}
+	inspected.Manifest.Selection.DeveloperTools = []string{}
 	if err := manifest.Seal(&inspected.Manifest); err != nil {
 		t.Fatal(err)
 	}
