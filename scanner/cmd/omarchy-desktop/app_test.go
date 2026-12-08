@@ -29,6 +29,26 @@ func TestSelectAppsKeepsOnlyChosenCatalogMatches(t *testing.T) {
 	}
 }
 
+func TestSelectDeveloperItemsHonorsSelectionsAndRejectsStaleIDs(t *testing.T) {
+	inventory := engine.Inventory{Setup: profile.Setup{
+		Runtimes: map[string]string{"node": "22.1", "go": "1.26"},
+		Repos: []profile.Repo{
+			{Remote: "https://example.test/a.git", Path: "work/a"},
+			{Remote: "https://example.test/b.git", Path: "work/b"},
+		},
+	}}
+	selected, err := selectDeveloperItems(inventory, []string{"node"}, []string{"https://example.test/b.git\x00work/b"})
+	if err != nil || len(selected.Setup.Runtimes) != 1 || selected.Setup.Runtimes["node"] != "22.1" || len(selected.Setup.Repos) != 1 || selected.Setup.Repos[0].Path != "work/b" {
+		t.Fatalf("developer selections were not applied: %+v, %v", selected.Setup, err)
+	}
+	if _, err := selectDeveloperItems(inventory, []string{"removed-runtime"}, nil); err == nil {
+		t.Fatal("stale runtime selection accepted")
+	}
+	if _, err := selectDeveloperItems(inventory, nil, []string{"stale-repository"}); err == nil {
+		t.Fatal("stale repository selection accepted")
+	}
+}
+
 func TestTargetAdapterSelection(t *testing.T) {
 	for _, id := range []string{"omarchy", "ubuntu", "fedora"} {
 		adapter, err := targetAdapter(id)
@@ -95,10 +115,10 @@ func TestRestoreRequiresApproval(t *testing.T) {
 
 func TestExportRequiresSensitiveConsentAndVaultPassphraseTogether(t *testing.T) {
 	app := NewApp()
-	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, true, ""); err == nil {
+	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, nil, nil, true, ""); err == nil {
 		t.Fatal("sensitive export without a passphrase was accepted")
 	}
-	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, false, "secret"); err == nil {
+	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, nil, nil, false, "secret"); err == nil {
 		t.Fatal("passphrase without explicit sensitive consent was accepted")
 	}
 }

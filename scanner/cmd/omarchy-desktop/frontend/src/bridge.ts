@@ -106,7 +106,7 @@ export interface DesktopApp {
   InspectBundle(dir: string): Promise<BundleInspection>
   ReviewCompatibility(detected: DetectedApp[]): Promise<CompatibilityReview[]>
   EstimateFiles(sourceRoot: string, paths: string[]): Promise<FileEstimate>
-  ExportBundle(sourceRoot: string, outputDir: string, paths: string[], selectedApps: string[], includeSensitive: boolean, passphrase: string): Promise<ExportResult>
+  ExportBundle(sourceRoot: string, outputDir: string, paths: string[], selectedApps: string[], selectedRuntimes: string[], selectedRepos: string[], includeSensitive: boolean, passphrase: string): Promise<ExportResult>
   BuildPlan(dir: string, targetID: string, choices: { overwrite_files: boolean; skip_packages: boolean; skip_files: boolean }): Promise<RestorePlan>
   Restore(dir: string, plan: RestorePlan, approved: boolean): Promise<RestoreReport>
   RestoreVault(dir: string, passphrase: string, approved: boolean): Promise<VaultRestoreReport>

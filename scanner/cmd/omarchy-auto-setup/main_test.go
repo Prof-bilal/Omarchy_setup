@@ -16,6 +16,7 @@ import (
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/gunner"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/manifest"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/target"
@@ -246,6 +247,18 @@ func TestNativeWindowsSourceBundle(t *testing.T) {
 	const relativePath = ".omarchy-cross-platform-proof"
 	if inspected.Manifest.Selection.Files[0].DisplayPath != relativePath {
 		t.Fatalf("source bundle contains %q, want %q", inspected.Manifest.Selection.Files[0].DisplayPath, relativePath)
+	}
+	// This test proves portable file restore; runtime installation is covered by its own VM test.
+	inspected.Manifest.Inventory.DeveloperTools = nil
+	if err := manifest.Seal(&inspected.Manifest); err != nil {
+		t.Fatal(err)
+	}
+	manifestData, err := json.Marshal(inspected.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bundleDir, "manifest.json"), manifestData, 0600); err != nil {
+		t.Fatal(err)
 	}
 
 	home := t.TempDir()

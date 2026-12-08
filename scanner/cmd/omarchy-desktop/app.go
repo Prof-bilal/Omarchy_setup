@@ -216,6 +216,39 @@ func selectApps(inventory engine.Inventory, selected []string) engine.Inventory 
 	return inventory
 }
 
+func selectDeveloperItems(inventory engine.Inventory, selectedRuntimes, selectedRepos []string) (engine.Inventory, error) {
+	runtimes := make(map[string]bool, len(selectedRuntimes))
+	for _, name := range selectedRuntimes {
+		if _, ok := inventory.Setup.Runtimes[name]; !ok {
+			return engine.Inventory{}, errors.New("runtime selection changed since scan")
+		}
+		runtimes[name] = true
+	}
+	for name := range inventory.Setup.Runtimes {
+		if !runtimes[name] {
+			delete(inventory.Setup.Runtimes, name)
+		}
+	}
+
+	repos := make(map[string]bool, len(selectedRepos))
+	for _, id := range selectedRepos {
+		repos[id] = true
+	}
+	kept := inventory.Setup.Repos[:0]
+	for _, repo := range inventory.Setup.Repos {
+		id := repo.Remote + "\x00" + repo.Path
+		if repos[id] {
+			kept = append(kept, repo)
+			delete(repos, id)
+		}
+	}
+	if len(repos) != 0 {
+		return engine.Inventory{}, errors.New("repository selection changed since scan")
+	}
+	inventory.Setup.Repos = kept
+	return inventory, nil
+}
+
 func (a *App) InspectBundle(dir string) (bundle.InspectResult, error) {
 	return (engine.ExportService{}).InspectBundle(a.ctx, dir)
 }
@@ -270,7 +303,7 @@ func (a *App) EstimateFiles(sourceRoot string, paths []string) (FileEstimate, er
 	return result, nil
 }
 
-func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []string, includeSensitive bool, passphrase string) (ExportResult, error) {
+func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps, selectedRuntimes, selectedRepos []string, includeSensitive bool, passphrase string) (ExportResult, error) {
 	if len(paths) == 0 {
 		return ExportResult{}, errors.New("select at least one source-relative file or folder")
 	}
@@ -299,6 +332,10 @@ func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []s
 		}
 	}
 	inventory = selectApps(inventory, selectedApps)
+	inventory, err = selectDeveloperItems(inventory, selectedRuntimes, selectedRepos)
+	if err != nil {
+		return ExportResult{}, err
+	}
 	var sensitive []vault.Entry
 	if includeSensitive {
 		sensitive, err = vault.CollectContext(ctx, []string{sourceRoot}, execx.OSRunner{})

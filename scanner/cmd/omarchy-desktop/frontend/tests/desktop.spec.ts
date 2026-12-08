@@ -42,6 +42,10 @@ async function installBridgeMock(page: import('@playwright/test').Page) {
       }),
       Restore: async () => ({ results: [{ action_id: 'pkg:demo', status: 'completed', message: 'installed' }] }),
       RestoreVault: async () => ({ results: [{ name: '.ssh/id_ed25519', status: 'completed', message: 'restored' }] }),
+      ExportBundle: async (...args: unknown[]) => {
+        localStorage.setItem('lastExportArgs', JSON.stringify(args))
+        return { directory: '/tmp/migration-bundle', bundle_id: 'fixture', manifest_digest: 'abc', files: 1, sensitive: false }
+      },
       CancelOperation: async () => undefined,
     }
     Object.defineProperty(window, 'go', { value: { main: { App: app } } })
@@ -69,6 +73,23 @@ test('inventory reads the Go JSON field names for developer data', async ({ page
   await expect(page.getByText('Node')).toBeVisible()
   await expect(page.getByText('work/project')).toBeVisible()
   await expect(page.getByText('Fixture diagnostic')).toBeVisible()
+})
+
+test('developer tools and repositories are explicitly selected for export', async ({ page }) => {
+  await installBridgeMock(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: /Scan this PC/ }).click()
+  await page.getByRole('button', { name: /Review inventory/ }).click()
+  await page.getByRole('button', { name: 'Continue →' }).first().click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Developer tools')
+  await page.getByRole('checkbox', { name: 'Include runtime Node' }).uncheck()
+  await page.getByRole('checkbox', { name: 'Include repository work/project' }).check()
+  await page.getByRole('button', { name: /Choose what to back up/ }).click()
+  await page.getByLabel('Selected paths').fill('Documents/notes.txt')
+  await page.getByRole('button', { name: /Create and verify bundle/ }).click()
+  const args = await page.evaluate(() => JSON.parse(localStorage.getItem('lastExportArgs') || '[]'))
+  expect(args[4]).toEqual([])
+  expect(args[5]).toEqual(['https://example.test/project.git\u0000work/project'])
 })
 
 test('keyboard reaches and announces all ten workflow screens', async ({ page }) => {
