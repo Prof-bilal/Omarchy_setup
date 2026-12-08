@@ -52,11 +52,19 @@ printf 'Single-boot configuration rejected before autoinstall without its bundle
 
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 portable="$work/media/migration-bundle"
-sum=2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
-digest=5c9a52aaf8843e37ab57bf82d91ee743004953177c109530b9ca8034e1fbf566
-mkdir -p "$portable/payload/sha256/2c" "$work/installed"
-cp "$project/testdata/manifest/v1/valid/basic.json" "$portable/manifest.json"
-printf 'hello' > "$portable/payload/sha256/2c/$sum"
+source_home="$work/source-home"
+scanner="$work/omarchy-scan"
+mkdir -p "$source_home/Documents" "$work/installed" "$work/export"
+printf 'hello' > "$source_home/Documents/notes.txt"
+(
+  cd "$project/scanner"
+  go build -o "$scanner" ./cmd/omarchy-scan
+)
+HOME="$source_home" "$scanner" --non-interactive --yes --bundle --files Documents/notes.txt --out "$work/export"
+cp -a "$work/export/migration-bundle" "$portable"
+"$scanner" --inspect-bundle "$portable"
+digest=$(jq -r '.integrity.manifest_digest' "$portable/manifest.json")
+test -n "$digest" && test "$digest" != null
 printf '{"omarchy_install":{"migration_manifest_digest":"%s"},"disk_config":{"device_modifications":[{"device":"/dev/disk/by-id/fixture","wipe":true}]}}\n' "$digest" > "$work/media/user_configuration.json"
 cat > "$work/bin/findmnt" <<'STUB'
 #!/bin/sh
@@ -80,9 +88,10 @@ bash "$loader" "$work"
 test "$( < "$work/run/omarchy-setup-cidata-device")" = "$work/dev/disk/by-label/cidata"
 runner="$work/usr/local/bin/omarchy-auto-setup"
 "$runner" stage-bundle "$portable" "$work/installed/migration-bundle" "$digest"
-test "$( < "$work/installed/migration-bundle/payload/sha256/2c/$sum")" = hello
+"$scanner" --inspect-bundle "$work/installed/migration-bundle"
 mkdir "$work/installed/home"
-"$runner" restore-bundle --yes --target-home "$work/installed/home" "$work/installed/migration-bundle"
-"$runner" restore-bundle --yes --target-home "$work/installed/home" "$work/installed/migration-bundle"
+"$runner" restore-bundle --target omarchy --target-home "$work/installed/home" --skip-packages --dry-run "$work/installed/migration-bundle"
+"$runner" restore-bundle --target omarchy --target-home "$work/installed/home" --skip-packages --yes "$work/installed/migration-bundle"
+"$runner" restore-bundle --target omarchy --target-home "$work/installed/home" --skip-packages --yes "$work/installed/migration-bundle"
 test "$( < "$work/installed/home/Documents/notes.txt")" = hello
 printf 'Verified CIDATA bundle staged, restored, and retried on target storage\n'
