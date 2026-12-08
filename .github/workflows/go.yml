@@ -16,16 +16,22 @@ jobs:
           - os: ubuntu-24.04
             packages: ./...
             tags: -tags desktop,production,webkit2_41
+            cgo_ldflags: ''
           - os: windows-latest
             packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan ./cmd/omarchy-desktop
             tags: -tags desktop,production
+            cgo_ldflags: ''
           - os: macos-latest
             packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
             tags: -tags desktop,production
+            cgo_ldflags: -framework UniformTypeIdentifiers -mmacosx-version-min=10.13
           - os: macos-15-intel
             packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
             tags: -tags desktop,production
+            cgo_ldflags: -framework UniformTypeIdentifiers -mmacosx-version-min=10.13
     runs-on: ${{ matrix.os }}
+    env:
+      CGO_LDFLAGS: ${{ matrix.cgo_ldflags }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
