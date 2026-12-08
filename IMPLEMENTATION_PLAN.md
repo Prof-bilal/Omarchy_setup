@@ -153,7 +153,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 6 — Connect GUI to scan, review, plan and verified backup
 
-**Status:** Scan, app inclusion choices, explicit-path verified bundle export, policy-aligned file count/size estimates, bundle inspection, target-side planning, explicit restore approval, progress/cancel and the shared durable restore state are connected. A navigable file tree, full compatibility decisions, secure vault consent/passphrase UI, and native end-to-end acceptance remain pending.
+**Status:** Scan, app inclusion choices, source-root-bounded file/folder selection, policy-aligned file count/size estimates, opt-in encrypted sensitive vault export, bundle inspection, target-side planning, explicit restore approval, progress/cancel and the shared durable restore state are connected. A navigable file tree, durable compatibility decisions, and native end-to-end acceptance remain pending.
 
 **Objective:** Deliver the first real desktop journey using the shared Go engine: scan Windows, review inventory/selections, choose destination, export and verify.
 

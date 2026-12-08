@@ -44,6 +44,16 @@ func TestRestoreRequiresApproval(t *testing.T) {
 	}
 }
 
+func TestExportRequiresSensitiveConsentAndVaultPassphraseTogether(t *testing.T) {
+	app := NewApp()
+	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, true, ""); err == nil {
+		t.Fatal("sensitive export without a passphrase was accepted")
+	}
+	if _, err := app.ExportBundle("home", "out", []string{"file"}, nil, false, "secret"); err == nil {
+		t.Fatal("passphrase without explicit sensitive consent was accepted")
+	}
+}
+
 func TestOperationIsExclusiveAndCancelable(t *testing.T) {
 	app := NewApp()
 	app.startup(context.Background())

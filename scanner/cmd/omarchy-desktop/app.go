@@ -12,10 +12,12 @@ import (
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/bundle"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/scan"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/selection"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/target"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/vault"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -197,9 +199,15 @@ func (a *App) EstimateFiles(sourceRoot string, paths []string) (FileEstimate, er
 	return result, nil
 }
 
-func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []string) (ExportResult, error) {
+func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []string, includeSensitive bool, passphrase string) (ExportResult, error) {
 	if len(paths) == 0 {
 		return ExportResult{}, errors.New("select at least one source-relative file or folder")
+	}
+	if includeSensitive && strings.TrimSpace(passphrase) == "" {
+		return ExportResult{}, errors.New("vault passphrase is required when including sensitive content")
+	}
+	if !includeSensitive && passphrase != "" {
+		return ExportResult{}, errors.New("passphrase supplied without sensitive-content consent")
 	}
 	ctx, done, err := a.beginOperation()
 	if err != nil {
@@ -220,8 +228,19 @@ func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []s
 		}
 	}
 	inventory = selectApps(inventory, selectedApps)
+	var sensitive []vault.Entry
+	if includeSensitive {
+		sensitive, err = vault.CollectContext(ctx, []string{sourceRoot}, execx.OSRunner{})
+		if err != nil {
+			return ExportResult{}, err
+		}
+		if len(sensitive) == 0 {
+			return ExportResult{}, errors.New("no supported sensitive content was found to encrypt")
+		}
+	}
 	exported, err := (engine.ExportService{}).ExportUniversal(ctx, engine.UniversalExportRequest{
 		OutputDir: outputDir, SourceRoot: sourceRoot, RelPaths: paths, Inventory: inventory,
+		Vault: sensitive, Passphrase: passphrase,
 	}, func(event engine.ProgressEvent) {
 		wailsruntime.EventsEmit(a.ctx, "export:progress", event)
 	})

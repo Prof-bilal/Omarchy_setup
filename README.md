@@ -32,7 +32,7 @@ cd ../../..
 go run -tags desktop,production,webkit2_41 ./cmd/omarchy-desktop
 ```
 
-On Windows and macOS, use the same frontend commands and run `go run -tags desktop,production ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts native file/folder picker selections or one source-relative path per line. The selection screen estimates payload size and shows entries omitted by export policy. App review uses the bundled catalog to show route sources and verification dates, while unknown apps remain visible. A navigable file tree, secure vault consent/passphrase UI, installable packages, and durable compatibility decisions remain open.
+On Windows and macOS, use the same frontend commands and run `go run -tags desktop,production ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts native file/folder picker selections or one source-relative path per line. The selection screen estimates payload size and shows entries omitted by export policy. App review uses the bundled catalog to show route sources and verification dates, while unknown apps remain visible. Sensitive content is a separate opt-in encrypted vault with passphrase confirmation; the backend collects only its existing allowlisted SSH, Git identity and supported AI configuration entries. A navigable file tree, installable packages, and durable compatibility decisions remain open.
 
 ### CLI compatibility contract
 
