@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -37,6 +38,51 @@ func TestTargetAdapterSelection(t *testing.T) {
 	}
 	if _, err := targetAdapter("windows"); err == nil {
 		t.Fatal("unsupported target accepted")
+	}
+}
+
+func TestDesktopBridgeJSONShapesMatchFrontend(t *testing.T) {
+	setup, err := json.Marshal(engine.Inventory{Setup: profile.Setup{
+		Runtimes: map[string]string{"node": "22.1"},
+		Repos:    []profile.Repo{{Path: "work/project", Remote: "https://example.test/project.git", Branch: "main"}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory struct {
+		Setup struct {
+			Runtimes map[string]string `json:"runtimes"`
+			Repos    []profile.Repo    `json:"git_repos"`
+		} `json:"Setup"`
+	}
+	if err := json.Unmarshal(setup, &inventory); err != nil || inventory.Setup.Runtimes["node"] != "22.1" || len(inventory.Setup.Repos) != 1 || inventory.Setup.Repos[0].Path != "work/project" {
+		t.Fatalf("inventory JSON no longer matches the frontend contract: %s (%v)", setup, err)
+	}
+
+	inspected, err := json.Marshal(bundle.InspectResult{Manifest: manifest.Manifest{
+		Selection: manifest.Selection{Sensitive: manifest.SensitivePayload{Included: true}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bundleDTO struct {
+		Manifest struct {
+			Selection struct {
+				Sensitive manifest.SensitivePayload `json:"sensitive_payload"`
+			} `json:"selection"`
+		} `json:"Manifest"`
+	}
+	if err := json.Unmarshal(inspected, &bundleDTO); err != nil || !bundleDTO.Manifest.Selection.Sensitive.Included {
+		t.Fatalf("bundle inspection JSON no longer matches the frontend contract: %s (%v)", inspected, err)
+	}
+
+	progress, err := json.Marshal(engine.ProgressEvent{Status: "running"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var progressDTO map[string]any
+	if err := json.Unmarshal(progress, &progressDTO); err != nil || progressDTO["Status"] != "running" {
+		t.Fatalf("progress event JSON no longer matches the frontend contract: %s (%v)", progress, err)
 	}
 }
 

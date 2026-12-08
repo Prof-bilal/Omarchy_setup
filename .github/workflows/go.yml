@@ -8,6 +8,28 @@ permissions:
   contents: read
 
 jobs:
+  desktop-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scanner/cmd/omarchy-desktop/frontend/package-lock.json
+      - name: Install desktop frontend dependencies
+        working-directory: scanner/cmd/omarchy-desktop/frontend
+        run: npm ci
+      - name: Audit and build desktop frontend
+        working-directory: scanner/cmd/omarchy-desktop/frontend
+        run: npm audit && npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: scanner/cmd/omarchy-desktop/frontend
+      - name: Test keyboard and target restore journeys
+        run: npm run test:e2e
+        working-directory: scanner/cmd/omarchy-desktop/frontend
+
   test:
     strategy:
       fail-fast: false

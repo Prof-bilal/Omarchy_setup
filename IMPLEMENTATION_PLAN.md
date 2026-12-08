@@ -133,7 +133,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 5 — Create Wails desktop shell
 
-**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; the correctly tagged app builds natively on Linux, Windows, Intel macOS and Apple Silicon macOS. Installable packaging and accessibility acceptance remain pending. CI uses the required `desktop,production` tags.
+**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; the correctly tagged app builds natively on Linux, Windows, Intel macOS and Apple Silicon macOS. Typed frontend method/event contracts and a Playwright keyboard test cover all ten screens with heading focus and current-step announcements; installable packaging and screen-reader acceptance remain pending. CI runs the desktop UI journey. CI uses the required `desktop,production` tags.
 
 **Objective:** Build an installable desktop shell and typed Go-to-React boundary, initially with mock services.
 
@@ -153,7 +153,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 6 — Connect GUI to scan, review, plan and verified backup
 
-**Status:** Scan, app inclusion choices, a source-root-bounded file browser and native file/folder selection, policy-aligned file count/size estimates, opt-in encrypted sensitive vault export, bundle inspection, target-side planning, explicit restore approval, progress/cancel, shared durable restore state, and separately approved no-overwrite Linux vault import are connected. Complete developer inventory review, durable compatibility decisions, and real-bridge native end-to-end acceptance remain pending.
+**Status:** Scan, app inclusion choices, a source-root-bounded file browser and native file/folder selection, policy-aligned file count/size estimates, opt-in encrypted sensitive vault export, bundle inspection, target-side planning, explicit restore approval, progress/cancel, shared durable restore state, and separately approved no-overwrite Linux vault import are connected. A Playwright mock journey covers bundle inspection, Ubuntu target planning, approved restore, and separate vault import. Complete developer inventory review, durable compatibility decisions, and real-bridge native end-to-end acceptance remain pending.
 
 **Objective:** Deliver the first real desktop journey using the shared Go engine: scan Windows, review inventory/selections, choose destination, export and verify.
 
