@@ -153,7 +153,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 6 — Connect GUI to scan, review, plan and verified backup
 
-**Status:** Scan, app inclusion choices, a source-root-bounded file browser and native file/folder selection, policy-aligned file count/size estimates, opt-in encrypted sensitive vault export, bundle inspection, target-side planning, explicit restore approval, progress/cancel, shared durable restore state, and separately approved no-overwrite Linux vault import are connected. A Playwright mock journey covers bundle inspection, Ubuntu target planning, approved restore, and separate vault import. Complete developer inventory review, durable compatibility decisions, and real-bridge native end-to-end acceptance remain pending.
+**Status:** Scan, app/runtime/repository inclusion choices, a source-root-bounded file browser and native file/folder selection, policy-aligned file count/size estimates, opt-in encrypted sensitive vault export, bundle inspection, target-side planning, explicit restore approval, progress/cancel, shared durable restore state, and separately approved no-overwrite Linux vault import are connected. Go revalidates developer selections against a fresh scan. Five Playwright checks cover the mock workflow, keyboard navigation and explicit developer selections. A native Windows-source bundle passed Ubuntu 24.04 and Fedora 44 VM restore in run `47991889345`. Remaining work: compatibility decision UI and real-bridge desktop acceptance.
 
 **Objective:** Deliver the first real desktop journey using the shared Go engine: scan Windows, review inventory/selections, choose destination, export and verify.
 
@@ -245,7 +245,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 11 — Cross-platform end-to-end, release and support readiness
 
-**Status:** A hosted end-to-end gate now exports a real universal bundle on a Windows runner, transfers it as a build artifact, then restores the selected file inside native Ubuntu 24.04 and Fedora 44 VMs. The first run of this cross-source path is pending; Omarchy/Gunner full-install proof and signed/reproducible distribution remain open.
+**Status:** Hosted run `47991889345` exported a real universal bundle on a Windows runner, transferred it as a build artifact, then restored the selected file inside native Ubuntu 24.04 and Fedora 44 VMs. Omarchy/Gunner full-install proof and signed/reproducible distribution remain open.
 
 **Objective:** Prove the complete Windows-to-supported-Linux journey, preserve old paths and prepare signed distribution.
 
