@@ -6,4 +6,5 @@ dist/
 
 # Logs & OS files
 *.log
+*.tsbuildinfo
 .DS_Store

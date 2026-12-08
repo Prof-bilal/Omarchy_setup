@@ -1,6 +1,6 @@
 # Implementation Plan: Universal Migration Toolkit
 
-**Planning only.** No implementation work is authorized by this document. Estimates assume one experienced Go engineer with design/QA support. The plan preserves current users of `omarchy-scan`, the existing v1 JSON files, `omarchy-setup/` bundle, and `omarchy-auto-setup` while introducing a separate universal path.
+**Implementation authorized and underway.** Keep each phase open until its acceptance evidence is recorded. Estimates assume one experienced Go engineer with design/QA support. The plan preserves current users of `omarchy-scan`, the existing v1 JSON files, `omarchy-setup/` bundle, and `omarchy-auto-setup` while introducing a separate universal path.
 
 ## Delivery strategy
 
@@ -133,6 +133,8 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 5 — Create Wails desktop shell
 
+**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; local Linux build and Windows/macOS cross-builds pass. Native runner validation, installable packaging and accessibility acceptance remain pending.
+
 **Objective:** Build an installable desktop shell and typed Go-to-React boundary, initially with mock services.
 
 **Existing files to modify:** `web/package.json`, `web/tsconfig.json`, `web/AGENTS.md`, `web/DESIGN.md` only if intentionally sharing code; otherwise leave marketing site independent. Root `.gitignore` for Wails outputs as required.
@@ -150,6 +152,8 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 **Definition of done:** Wails shell builds in declared dev matrix; frontend has accessible screen skeletons and fake service tests; no real migration action is exposed prematurely.
 
 ## Phase 6 — Connect GUI to scan, review, plan and verified backup
+
+**Status:** Scan, app inclusion choices, explicit-path verified bundle export, bundle inspection, target-side planning, explicit restore approval, progress/cancel and the shared durable restore state are connected. The file picker/estimate, full compatibility and developer inventory review, sensitive-data consent, and native end-to-end acceptance remain pending.
 
 **Objective:** Deliver the first real desktop journey using the shared Go engine: scan Windows, review inventory/selections, choose destination, export and verify.
 

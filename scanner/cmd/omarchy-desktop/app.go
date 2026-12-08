@@ -1,0 +1,192 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/bundle"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/scan"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/target"
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+type App struct {
+	ctx       context.Context
+	mu        sync.Mutex
+	operation context.CancelFunc
+}
+
+func NewApp() *App                         { return &App{} }
+func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+
+func (a *App) beginOperation() (context.Context, func(), error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.operation != nil {
+		return nil, nil, errors.New("an operation is already running")
+	}
+	ctx, cancel := context.WithCancel(a.ctx)
+	a.operation = cancel
+	return ctx, func() {
+		cancel()
+		a.mu.Lock()
+		a.operation = nil
+		a.mu.Unlock()
+	}, nil
+}
+
+type SystemInfo struct{ OS, Home string }
+
+func (a *App) GetSystemInfo() (SystemInfo, error) {
+	home, err := os.UserHomeDir()
+	return SystemInfo{OS: runtime.GOOS, Home: home}, err
+}
+
+func (a *App) ChooseDirectory(title string) (string, error) {
+	return wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{Title: title})
+}
+
+func (a *App) Scan() (engine.Inventory, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return engine.Inventory{}, err
+	}
+	ctx, done, err := a.beginOperation()
+	if err != nil {
+		return engine.Inventory{}, err
+	}
+	defer done()
+	return (engine.ScanService{Scanner: scan.Collector{}}).Scan(ctx, engine.ScanRequest{Home: home}, func(event engine.ProgressEvent) {
+		wailsruntime.EventsEmit(a.ctx, "scan:progress", event)
+	})
+}
+
+func selectApps(inventory engine.Inventory, selected []string) engine.Inventory {
+	wanted := make(map[string]bool, len(selected))
+	for _, id := range selected {
+		wanted[id] = true
+	}
+	canonical := map[string]bool{}
+	for _, detected := range inventory.DetectedApps {
+		if wanted[detected.ID] {
+			if entry, ok := apps.Match(apps.Catalog(), detected); ok {
+				canonical[entry.ID] = true
+			}
+		}
+	}
+	kept := inventory.DetectedApps[:0]
+	for _, detected := range inventory.DetectedApps {
+		if wanted[detected.ID] {
+			kept = append(kept, detected)
+		}
+	}
+	inventory.DetectedApps = kept
+	keptIDs := inventory.Setup.Apps[:0]
+	for _, id := range inventory.Setup.Apps {
+		if canonical[id] {
+			keptIDs = append(keptIDs, id)
+		}
+	}
+	inventory.Setup.Apps = keptIDs
+	return inventory
+}
+
+func (a *App) InspectBundle(dir string) (bundle.InspectResult, error) {
+	return (engine.ExportService{}).InspectBundle(a.ctx, dir)
+}
+
+type ExportResult struct {
+	Directory      string `json:"directory"`
+	BundleID       string `json:"bundle_id"`
+	ManifestDigest string `json:"manifest_digest"`
+	Files          int    `json:"files"`
+}
+
+func (a *App) ExportBundle(sourceRoot, outputDir string, paths, selectedApps []string) (ExportResult, error) {
+	if len(paths) == 0 {
+		return ExportResult{}, errors.New("select at least one source-relative file or folder")
+	}
+	ctx, done, err := a.beginOperation()
+	if err != nil {
+		return ExportResult{}, err
+	}
+	defer done()
+	inventory, err := (engine.ScanService{Scanner: scan.Collector{}}).Scan(ctx, engine.ScanRequest{Home: sourceRoot}, nil)
+	if err != nil {
+		return ExportResult{}, err
+	}
+	valid := map[string]bool{}
+	for _, detected := range inventory.DetectedApps {
+		valid[detected.ID] = true
+	}
+	for _, id := range selectedApps {
+		if !valid[id] {
+			return ExportResult{}, errors.New("application selection changed since scan")
+		}
+	}
+	inventory = selectApps(inventory, selectedApps)
+	exported, err := (engine.ExportService{}).ExportUniversal(ctx, engine.UniversalExportRequest{
+		OutputDir: outputDir, SourceRoot: sourceRoot, RelPaths: paths, Inventory: inventory,
+	}, func(event engine.ProgressEvent) {
+		wailsruntime.EventsEmit(a.ctx, "export:progress", event)
+	})
+	if err != nil {
+		return ExportResult{}, err
+	}
+	return ExportResult{Directory: exported.Directory, BundleID: exported.Manifest.BundleID,
+		ManifestDigest: exported.Manifest.Integrity.ManifestDigest, Files: len(exported.Manifest.Selection.Files)}, nil
+}
+
+func (a *App) BuildPlan(dir, targetID string, choices target.UserChoices) (restore.Plan, error) {
+	adapter, err := targetAdapter(targetID)
+	if err != nil {
+		return restore.Plan{}, err
+	}
+	return restore.BuildPlan(a.ctx, dir, adapter, choices)
+}
+
+func (a *App) Restore(dir string, plan restore.Plan, approved bool) (restore.Report, error) {
+	if !approved {
+		return restore.Report{}, restore.ErrApprovalRequired
+	}
+	adapter, err := targetAdapter(plan.TargetID)
+	if err != nil {
+		return restore.Report{}, err
+	}
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return restore.Report{}, err
+	}
+	statePath := filepath.Join(configDir, "omarchy-migration", "restore-state.json")
+	ctx, done, err := a.beginOperation()
+	if err != nil {
+		return restore.Report{}, err
+	}
+	defer done()
+	return restore.Execute(ctx, dir, adapter, plan, statePath, true, func(event restore.Event) {
+		wailsruntime.EventsEmit(a.ctx, "restore:progress", event)
+	})
+}
+
+func (a *App) CancelOperation() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.operation != nil {
+		a.operation()
+	}
+}
+
+func (a *App) ValidateDirectory(dir string) (string, error) {
+	if strings.TrimSpace(dir) == "" {
+		return "", errors.New("directory is required")
+	}
+	return filepath.Abs(dir)
+}

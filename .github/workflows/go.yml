@@ -15,21 +15,34 @@ jobs:
         include:
           - os: ubuntu-24.04
             packages: ./...
+            tags: -tags webkit2_41
           - os: windows-latest
-            packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan
+            packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan ./cmd/omarchy-desktop
           - os: macos-latest
-            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan
+            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
           - os: macos-15-intel
-            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan
+            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scanner/cmd/omarchy-desktop/frontend/package-lock.json
+      - name: Build desktop frontend assets
+        working-directory: scanner/cmd/omarchy-desktop/frontend
+        run: npm ci && npm run build
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.25.x
+          go-version: 1.26.x
           cache-dependency-path: scanner/go.sum
-      - run: go test ${{ matrix.packages }}
+      - name: Install Linux desktop build libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - run: go test ${{ matrix.tags }} ${{ matrix.packages }}
         working-directory: scanner
+        shell: bash
       - name: Run native Windows preflight smoke test
         if: runner.os == 'Windows'
         working-directory: scanner
@@ -85,7 +98,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v7
         with:
-          go-version: 1.25.x
+          go-version: 1.26.x
           cache-dependency-path: scanner/go.sum
       - run: go build ${{ matrix.package }}
         working-directory: scanner

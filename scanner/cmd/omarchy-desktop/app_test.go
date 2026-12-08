@@ -1,0 +1,65 @@
+//go:build linux
+
+package main
+
+import (
+	"context"
+	"testing"
+
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/restore"
+)
+
+func TestSelectAppsKeepsOnlyChosenCatalogMatches(t *testing.T) {
+	inventory := engine.Inventory{
+		DetectedApps: []apps.Detected{{ID: "winget:Git.Git", Name: "Git"}, {ID: "custom:tool", Name: "Tool"}},
+		Setup:        profile.Setup{Apps: []string{"git", "custom"}},
+	}
+	got := selectApps(inventory, []string{"winget:Git.Git", "custom:tool"})
+	if len(got.DetectedApps) != 2 || len(got.Setup.Apps) != 1 || got.Setup.Apps[0] != "git" {
+		t.Fatalf("selected apps were not filtered correctly: %#v", got)
+	}
+}
+
+func TestTargetAdapterSelection(t *testing.T) {
+	for _, id := range []string{"omarchy", "ubuntu", "fedora"} {
+		adapter, err := targetAdapter(id)
+		if err != nil || adapter.ID() != id {
+			t.Fatalf("target %s: %v, %v", id, adapter, err)
+		}
+	}
+	if _, err := targetAdapter("windows"); err == nil {
+		t.Fatal("unsupported target accepted")
+	}
+}
+
+func TestRestoreRequiresApproval(t *testing.T) {
+	app := NewApp()
+	if _, err := app.Restore("", restore.Plan{}, false); err == nil {
+		t.Fatal("unapproved restore accepted")
+	}
+}
+
+func TestOperationIsExclusiveAndCancelable(t *testing.T) {
+	app := NewApp()
+	app.startup(context.Background())
+	ctx, done, err := app.beginOperation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := app.beginOperation(); err == nil {
+		t.Fatal("concurrent operation accepted")
+	}
+	app.CancelOperation()
+	if ctx.Err() != context.Canceled {
+		t.Fatalf("operation was not canceled: %v", ctx.Err())
+	}
+	done()
+	if _, nextDone, err := app.beginOperation(); err != nil {
+		t.Fatal(err)
+	} else {
+		nextDone()
+	}
+}
