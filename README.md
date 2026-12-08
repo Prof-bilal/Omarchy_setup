@@ -9,7 +9,7 @@ Go 1.26 or newer is required. From the repository root:
 ```sh
 cd scanner
 # Linux: install GTK 3 and WebKitGTK 4.1 development libraries first.
-go test -tags webkit2_41 ./...
+go test -tags desktop,production,webkit2_41 ./...
 go build -o omarchy-scan ./cmd/omarchy-scan
 GOOS=windows GOARCH=amd64 go build -o omarchy-scan.exe ./cmd/omarchy-scan
 ./omarchy-scan --out /path/to/cidata
@@ -29,10 +29,10 @@ Build the frontend before running the app. On Linux install GTK 3 and WebKitGTK 
 cd scanner/cmd/omarchy-desktop/frontend
 npm ci && npm run build
 cd ../../..
-go run -tags webkit2_41 ./cmd/omarchy-desktop
+go run -tags desktop,production,webkit2_41 ./cmd/omarchy-desktop
 ```
 
-On Windows and macOS, use the same frontend commands and run `go run ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts picker-selected files or one relative path per line; it does not yet provide a file tree, size estimate, sensitive-data consent flow, installable packages, or full compatibility review. Those phase gates remain open.
+On Windows and macOS, use the same frontend commands and run `go run -tags desktop,production ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts picker-selected files or one relative path per line; it does not yet provide a file tree, size estimate, sensitive-data consent flow, installable packages, or full compatibility review. Those phase gates remain open.
 
 ### CLI compatibility contract
 

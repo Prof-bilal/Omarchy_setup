@@ -13,7 +13,7 @@ This ledger records the current state of the phases that were previously partial
 | 12 Windows dual-boot preflight | Native hosted gate passed | Fixture tests cover all nine checks; catalog/mapping consistency test and EFI recovery docs; native `--preflight` passed in run `47974592711` | No remaining Windows preflight gate in this phase |
 | 13 single-boot Gunner migration | Implemented / full E2E pending | Gunner config and staging safety tests; encrypted allowlisted `/etc` export; CIDATA stage/restore/retry smoke; real legacy Gunner installation artifacts | Universal `migration-bundle` export → Gunner wipe/install → first-login restore VM |
 | 14 macOS source/distribution | Native macOS gates passed / signed distribution pending | Intel and Apple Silicon tests and native CIDATA export passed in run `47974592711`; Linux cross-builds also pass | Signing, notarization and supported hardware acceptance remain release work |
-| 5 Wails desktop shell | Native binaries built / installer and accessibility acceptance pending | Frontend build; Linux native build; four native executable artifacts (Windows x64, Linux x64, macOS Intel and Apple Silicon) uploaded by run `47974592711`; Go binding tests pass | Build installable packages; launch and verify UI behavior on all OSes; complete keyboard/screen-reader acceptance |
+| 5 Wails desktop shell | Linux app launched locally / native matrix pending | `GOFLAGS='-tags=desktop,production,webkit2_41' go test ./...` passes 111 tests; tagged Linux binary builds and opens a 984×640 Wails window; tagged Windows x64 cross-build passes. Previous CI executables omitted Wails `desktop,production` tags and were stubs; corrected tag matrix is queued for the next hosted run | Confirm native Windows, Linux, Intel macOS and Apple Silicon artifacts; installable packages and keyboard/screen-reader acceptance remain |
 | 6 Desktop migration workflow | Partial implementation / end-to-end acceptance pending | App inclusion controls, source-root-bounded native file picker and explicit paths, verified export, bundle inspection, target plan, explicit approval, progress/cancel events and engine-backed durable restore state; full Go suite passes | Add file tree/size estimate, full inventory and compatibility review, sensitive-data consent; run keyboard-only UI and Windows-source → Linux-target end-to-end acceptance |
 
 ## Current local gates
@@ -21,11 +21,11 @@ This ledger records the current state of the phases that were previously partial
 From `scanner/`:
 
 ```sh
-GOFLAGS='-tags=webkit2_41' GOCACHE=/tmp/omarchy-go-build go test ./...
-GOFLAGS='-tags=webkit2_41' GOCACHE=/tmp/omarchy-go-build go vet ./...
+GOFLAGS='-tags=desktop,production,webkit2_41' GOCACHE=/tmp/omarchy-go-build go test ./...
+GOFLAGS='-tags=desktop,production,webkit2_41' GOCACHE=/tmp/omarchy-go-build go vet ./...
 ```
 
-Also verified for the desktop changes: `npm run build`; `GOFLAGS='-tags=webkit2_41' go test ./...` (110 tests across 24 packages); matching `go vet ./...`; native Linux desktop build; Windows amd64 and macOS amd64/arm64 desktop cross-builds; `go mod verify`; workflow YAML parsing; shell syntax and `git diff --check`. The Ubuntu target VM rerun is currently failing before restore tests, as recorded above.
+Also verified: `npm run build`; `npm audit` (zero vulnerabilities); `GOFLAGS='-tags=desktop,production,webkit2_41' go test ./...` (111 tests across 24 packages); tagged Linux desktop build and launch; tagged Windows amd64 cross-build; `go mod verify`; workflow YAML parsing; shell syntax and `git diff --check`. Hosted Ubuntu and Fedora restore tests passed in run `47974826709`; the final tagged desktop matrix is pending.
 
 ## Interpretation
 

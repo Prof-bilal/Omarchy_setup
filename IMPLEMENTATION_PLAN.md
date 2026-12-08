@@ -133,7 +133,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 5 — Create Wails desktop shell
 
-**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; local Linux build and Windows/macOS cross-builds pass. Native runner validation, installable packaging and accessibility acceptance remain pending.
+**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; the correctly tagged Linux app builds and opens locally, and the Windows x64 app cross-build passes. Native macOS runner validation, installable packaging and accessibility acceptance remain pending. CI uses the required `desktop,production` tags.
 
 **Objective:** Build an installable desktop shell and typed Go-to-React boundary, initially with mock services.
 

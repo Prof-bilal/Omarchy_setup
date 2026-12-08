@@ -15,13 +15,16 @@ jobs:
         include:
           - os: ubuntu-24.04
             packages: ./...
-            tags: -tags webkit2_41
+            tags: -tags desktop,production,webkit2_41
           - os: windows-latest
             packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan ./cmd/omarchy-desktop
+            tags: -tags desktop,production
           - os: macos-latest
             packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
+            tags: -tags desktop,production
           - os: macos-15-intel
             packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
+            tags: -tags desktop,production
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
