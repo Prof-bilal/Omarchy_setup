@@ -1,6 +1,6 @@
 # Desktop GUI Design
 
-**Status:** Specification for the separate Wails + React + TypeScript desktop application in `scanner/cmd/omarchy-desktop`; `web/` remains the independent Next.js concept site. The current desktop build connects scan, application inclusion, a source-root-bounded file picker, verified bundle export, bundle inspection, target planning and approved target-side restore. Requirements below remain acceptance criteria; file-tree/size selection, sensitive-data consent, full inventory and compatibility review, native packaging, and accessibility/end-to-end acceptance are still open.
+**Status:** Specification for the separate Wails + React + TypeScript desktop application in `scanner/cmd/omarchy-desktop`; `web/` remains the independent Next.js concept site. The current desktop build connects scan, application inclusion, Go-catalog compatibility route review, a source-root-bounded file picker with policy-aligned size estimates, verified bundle export, bundle inspection, target planning and approved target-side restore. File-tree selection, secure sensitive-data consent, full compatibility decisions, native packaging, and accessibility/end-to-end acceptance remain open.
 
 ## Product principles
 

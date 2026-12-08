@@ -151,6 +151,30 @@ type FileEstimate struct {
 	Omissions []string `json:"omissions"`
 }
 
+type CompatibilityReview struct {
+	ID         string       `json:"id"`
+	Name       string       `json:"name"`
+	Known      bool         `json:"known"`
+	Note       string       `json:"note,omitempty"`
+	Routes     []apps.Route `json:"routes"`
+	Sources    []string     `json:"sources,omitempty"`
+	VerifiedOn string       `json:"verified_on,omitempty"`
+}
+
+func (a *App) ReviewCompatibility(detected []apps.Detected) []CompatibilityReview {
+	catalog := apps.Catalog()
+	result := make([]CompatibilityReview, 0, len(detected))
+	for _, app := range detected {
+		entry, ok := apps.Match(catalog, app)
+		review := CompatibilityReview{ID: app.ID, Name: app.Name, Known: ok, Routes: []apps.Route{}}
+		if ok {
+			review.Note, review.Routes, review.Sources, review.VerifiedOn = entry.Note, entry.Routes, entry.Sources, entry.VerifiedOn
+		}
+		result = append(result, review)
+	}
+	return result
+}
+
 func (a *App) EstimateFiles(sourceRoot string, paths []string) (FileEstimate, error) {
 	selected, err := selection.Build(a.ctx, sourceRoot, paths, selection.DefaultPolicy())
 	if err != nil {

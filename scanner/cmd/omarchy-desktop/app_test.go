@@ -105,3 +105,17 @@ func TestEstimateFilesUsesExportSelectionPolicy(t *testing.T) {
 		t.Fatalf("estimate did not match export policy: %+v", got)
 	}
 }
+
+func TestReviewCompatibilityUsesCatalogAndPreservesUnknowns(t *testing.T) {
+	app := NewApp()
+	got := app.ReviewCompatibility([]apps.Detected{
+		{ID: "winget:Git.Git", Name: "Git"},
+		{ID: "custom:private", Name: "Private Tool"},
+	})
+	if len(got) != 2 || !got[0].Known || len(got[0].Routes) == 0 || got[0].VerifiedOn == "" {
+		t.Fatalf("known application route missing: %+v", got)
+	}
+	if got[1].Known || len(got[1].Routes) != 0 || got[1].Name != "Private Tool" {
+		t.Fatalf("unknown app was misclassified or hidden: %+v", got[1])
+	}
+}
