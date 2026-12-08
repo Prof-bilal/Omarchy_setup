@@ -283,6 +283,8 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Phase 13 — Dual-boot to single-boot Omarchy migration & Gunner handoff
 
+**Status:** Run `48019665524` passed on the pinned Gunner checkout. The handoff smoke now creates a real universal bundle, verifies and stages it through the CIDATA loader, then dry-runs, restores and retries its selected file. A disposable Gunner install VM is still required for end-to-end completion.
+
 **Objective:** Enable users on an existing dual-boot Omarchy system to export their full setup, wipe internal drives cleanly via Gunner ISO, and auto-restore into a single-boot Omarchy install.
 
 **Existing files to modify:** `scanner/internal/scan/platform_linux.go`, `scanner/internal/target/omarchy/`, `scanner/cmd/omarchy-scan/main.go`, `scanner/cmd/omarchy-auto-setup/main.go`, `omarchy-integration/gunner.patch`.
