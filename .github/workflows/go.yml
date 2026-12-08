@@ -25,7 +25,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -43,6 +43,16 @@ jobs:
       - run: go test ${{ matrix.tags }} ${{ matrix.packages }}
         working-directory: scanner
         shell: bash
+      - name: Build native desktop executable
+        run: go build ${{ matrix.tags }} -o "omarchy-migration$(go env GOEXE)" ./cmd/omarchy-desktop
+        working-directory: scanner
+        shell: bash
+      - uses: actions/upload-artifact@v6
+        with:
+          name: omarchy-migration-${{ runner.os }}-${{ runner.arch }}
+          path: scanner/omarchy-migration*
+          if-no-files-found: error
+          retention-days: 14
       - name: Run native Windows preflight smoke test
         if: runner.os == 'Windows'
         working-directory: scanner
