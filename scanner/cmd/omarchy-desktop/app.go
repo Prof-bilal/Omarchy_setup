@@ -89,6 +89,16 @@ func (a *App) ChooseFiles(sourceRoot string) ([]string, error) {
 	return relativePaths(sourceRoot, selected)
 }
 
+func (a *App) ChooseFolder(sourceRoot string) ([]string, error) {
+	selected, err := wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Title: "Choose a folder inside the source home", DefaultDirectory: sourceRoot,
+	})
+	if err != nil || selected == "" {
+		return nil, err
+	}
+	return relativePaths(sourceRoot, []string{selected})
+}
+
 func (a *App) Scan() (engine.Inventory, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
