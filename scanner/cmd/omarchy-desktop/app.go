@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 
@@ -99,6 +100,72 @@ func (a *App) ChooseFolder(sourceRoot string) ([]string, error) {
 		return nil, err
 	}
 	return relativePaths(sourceRoot, []string{selected})
+}
+
+type DirectoryEntry struct {
+	Name      string `json:"name"`
+	Path      string `json:"path"`
+	Directory bool   `json:"directory"`
+	Size      int64  `json:"size"`
+}
+
+func (a *App) BrowseDirectory(sourceRoot, relative string) ([]DirectoryEntry, error) {
+	root, err := os.OpenRoot(sourceRoot)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	rel := filepath.Clean(filepath.FromSlash(relative))
+	if rel == "" {
+		rel = "."
+	}
+	if rel != "." && !filepath.IsLocal(rel) {
+		return nil, errors.New("directory must stay inside the source home")
+	}
+	for current := rel; current != "."; current = filepath.Dir(current) {
+		info, err := root.Lstat(current)
+		if err != nil {
+			return nil, err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return nil, errors.New("symbolic links are not browsable")
+		}
+		if current == rel && !info.IsDir() {
+			return nil, errors.New("selected path is not a directory")
+		}
+	}
+	dir, err := root.Open(rel)
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	children, err := dir.ReadDir(1001)
+	if err != nil {
+		return nil, err
+	}
+	if len(children) > 1000 {
+		return nil, errors.New("directory has more than 1000 entries; choose the folder directly or narrow the selection")
+	}
+	entries := make([]DirectoryEntry, 0, len(children))
+	for _, child := range children {
+		info, err := child.Info()
+		if err != nil || info.Mode()&os.ModeSymlink != 0 || (!info.IsDir() && !info.Mode().IsRegular()) {
+			continue
+		}
+		childPath := child.Name()
+		if rel != "." {
+			childPath = filepath.Join(rel, childPath)
+		}
+		childPath = filepath.ToSlash(childPath)
+		entries = append(entries, DirectoryEntry{Name: child.Name(), Path: childPath, Directory: info.IsDir(), Size: info.Size()})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].Directory != entries[j].Directory {
+			return entries[i].Directory
+		}
+		return entries[i].Name < entries[j].Name
+	})
+	return entries, nil
 }
 
 func (a *App) Scan() (engine.Inventory, error) {

@@ -94,6 +94,31 @@ func TestRelativePathsRejectOutsideAndDeduplicate(t *testing.T) {
 	}
 }
 
+func TestBrowseDirectoryStaysInRootAndHidesSymlinks(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "Documents"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("hello"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "outside-link")); err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp()
+	got, err := app.BrowseDirectory(root, ".")
+	if err != nil || len(got) != 2 || !got[0].Directory || got[1].Path != "notes.txt" || got[1].Size != 5 {
+		t.Fatalf("unexpected safe directory listing: %+v, %v", got, err)
+	}
+	if _, err := app.BrowseDirectory(root, "../"); err == nil {
+		t.Fatal("directory traversal was accepted")
+	}
+	if _, err := app.BrowseDirectory(root, "outside-link"); err == nil {
+		t.Fatal("symlink directory was browsable")
+	}
+}
+
 func TestEstimateFilesUsesExportSelectionPolicy(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".cache"), 0700); err != nil {
