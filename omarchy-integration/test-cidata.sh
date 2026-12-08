@@ -60,7 +60,7 @@ printf 'hello' > "$source_home/Documents/notes.txt"
   cd "$project/scanner"
   go build -o "$scanner" ./cmd/omarchy-scan
 )
-HOME="$source_home" "$scanner" --non-interactive --yes --bundle --files Documents/notes.txt --out "$work/export"
+HOME="$source_home" PATH="$work/bin" "$scanner" --non-interactive --yes --bundle --files Documents/notes.txt --out "$work/export"
 cp -a "$work/export/migration-bundle" "$portable"
 "$scanner" --inspect-bundle "$portable"
 digest=$(jq -r '.integrity.manifest_digest' "$portable/manifest.json")
