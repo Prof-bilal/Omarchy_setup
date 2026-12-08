@@ -4,7 +4,7 @@ Export an existing developer setup from Linux or Windows to a `cidata` volume. T
 
 ## Build and export
 
-Go 1.25 or newer is required. From the repository root:
+Go 1.26 or newer is required. From the repository root:
 
 ```sh
 cd scanner
@@ -17,6 +17,21 @@ GOOS=windows GOARCH=amd64 go build -o omarchy-scan.exe ./cmd/omarchy-scan
 On Windows, run `omarchy-scan.exe --out E:\` from PowerShell, with your volume letter. Omit `--out` to find a single mounted volume labeled `cidata`. Add `--include-vault` to include supported credentials and AI settings. Review the file list and confirm export, then enter a separate vault passphrase. For automation use `--non-interactive --yes` and `--passphrase-file` or `--passphrase-env` if including the vault.
 
 The export creates `omarchy-setup/` next to the existing Gunner unattended-install files. Create `user_configuration.json` and `user_credentials.json` using the [Gunner autoinstall guide](https://github.com/omacom/omarchy-iso/blob/quattro/docs/autoinstall.md). Verify the install configuration selects the intended target disk. The migration handoff applies to installs that create the user during installation. Treat the whole volume as sensitive when the base installer configuration includes credentials.
+
+### Desktop app (work in progress)
+
+The separate Wails app is in `scanner/cmd/omarchy-desktop`. It scans locally, lets you choose detected applications and source-home-relative file paths, exports and verifies a portable bundle, and previews a Linux target restore. The bundle can be moved to the destination; restore execution is supported only when the app runs on that Linux target. Windows and macOS can scan/export but cannot execute Linux restore actions.
+
+Build the frontend before running the app. On Linux install GTK 3 and WebKitGTK 4.1 development libraries first (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu):
+
+```sh
+cd scanner/cmd/omarchy-desktop/frontend
+npm ci && npm run build
+cd ../../..
+go run -tags webkit2_41 ./cmd/omarchy-desktop
+```
+
+On Windows and macOS, use the same frontend commands and run `go run ./cmd/omarchy-desktop` from `scanner/`. The current file selection accepts one relative path per line; it does not yet provide a file tree, size estimate, sensitive-data consent flow, installable packages, or full compatibility review. Those phase gates remain open.
 
 ### CLI compatibility contract
 
