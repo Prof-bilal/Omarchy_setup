@@ -249,7 +249,7 @@ func TestNativeWindowsSourceBundle(t *testing.T) {
 		t.Fatalf("source bundle contains %q, want %q", inspected.Manifest.Selection.Files[0].DisplayPath, relativePath)
 	}
 	// This test proves portable file restore; runtime installation is covered by its own VM test.
-	inspected.Manifest.Inventory.DeveloperTools = nil
+	inspected.Manifest.Inventory.DeveloperTools = []manifest.DeveloperTool{}
 	if err := manifest.Seal(&inspected.Manifest); err != nil {
 		t.Fatal(err)
 	}
