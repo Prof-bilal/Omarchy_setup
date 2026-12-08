@@ -8,7 +8,8 @@ Go 1.26 or newer is required. From the repository root:
 
 ```sh
 cd scanner
-go test ./...
+# Linux: install GTK 3 and WebKitGTK 4.1 development libraries first.
+go test -tags webkit2_41 ./...
 go build -o omarchy-scan ./cmd/omarchy-scan
 GOOS=windows GOARCH=amd64 go build -o omarchy-scan.exe ./cmd/omarchy-scan
 ./omarchy-scan --out /path/to/cidata
