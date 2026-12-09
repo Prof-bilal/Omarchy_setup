@@ -72,6 +72,7 @@ fi
 result=$(debugfs -R 'cat /result' "$work/results.raw" 2>/dev/null || true)
 printf '%s\n' "$result"
 if ! grep -q '^result=pass$' <<<"$result"; then
+  debugfs -R 'cat /guest.log' "$work/results.raw" 2>/dev/null || true
   sed -n '/=== RUN   TestNativePackageRestore/,$p' "$work/serial.log" >&2 || true
   grep -En 'TestNativePackageRestore|Error:|ERROR|FAIL|Unexpected test guest' "$work/serial.log" >&2 || true
   tail -n 40 "$work/serial.log" >&2
