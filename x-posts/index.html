@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Windows to Omarchy | X posts</title>
+  <meta name="description" content="X post drafts, a narrated project update, and a time-savings estimate for the Omarchy setup scanner.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper: #101617;
+      --surface: #172122;
+      --text: #eff2eb;
+      --muted: #b3c2bc;
+      --line: #374845;
+      --accent: #bdf76b;
+      font-family: system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--paper);
+      line-height: 1.55;
+    }
+    .shell { width: min(78rem, calc(100% - 3rem)); margin-inline: auto; }
+    header { border-bottom: 1px solid var(--line); }
+    .nav {
+      min-height: 4.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem 1.25rem;
+      padding-block: .75rem;
+    }
+    .brand { color: var(--text); font-weight: 720; text-decoration: none; }
+    .brand span { color: var(--accent); }
+    nav { display: flex; gap: clamp(.9rem, 3vw, 2rem); }
+    a { color: var(--accent); text-underline-offset: .19em; }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover, nav a:focus-visible { color: var(--text); text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    main { padding-bottom: 4rem; }
+    .intro { padding-block: clamp(2.75rem, 7vw, 5.5rem) clamp(2rem, 5vw, 3.4rem); }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1 {
+      font-size: clamp(2.4rem, 6.8vw, 6.3rem);
+      font-weight: 760;
+      letter-spacing: -.069em;
+      line-height: 1.03;
+    }
+    .intro p { margin-top: 1rem; color: var(--muted); max-width: 47ch; font-size: clamp(1rem, 2.2vw, 1.2rem); }
+    .section-heading { margin-bottom: 1.1rem; }
+    h2 { font-size: clamp(1.6rem, 3.2vw, 2.45rem); line-height: 1.15; letter-spacing: -.035em; }
+    h3 { font-size: 1.1rem; line-height: 1.35; }
+    .section { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-bottom: clamp(2.9rem, 5.5vw, 5rem); }
+    .pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1.67fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 1rem;
+    }
+    .stack { display: grid; gap: 1rem; }
+    .post {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      min-width: 0;
+      height: 100%;
+      padding: clamp(1rem, 2.4vw, 1.5rem);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: .9rem;
+    }
+    .post--latest { border-top: 3px solid var(--accent); }
+    .post-text { margin-block: .85rem 1.25rem; white-space: pre-line; overflow-wrap: anywhere; }
+    .post button {
+      margin-top: auto;
+      min-height: 2.6rem;
+      padding: .35rem .8rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      font: inherit;
+      font-size: .9rem;
+    }
+    .post button:hover { background: #263728; }
+    .post button[hidden] { display: none; }
+    video, img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      background: #0c1112;
+      border: 1px solid var(--line);
+      border-radius: .9rem;
+    }
+    .media-action { margin-top: .65rem; display: inline-block; }
+    .posts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    @media (max-width: 56rem) { .posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 46rem) { .pair { grid-template-columns: 1fr; } }
+    @media (max-width: 34rem) {
+      .shell { width: calc(100% - 2rem); }
+      .posts { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell nav">
+      <a class="brand" href="#top">Omarchy <span>Setup</span></a>
+      <nav aria-label="Page sections">
+        <a href="#video">Video</a>
+        <a href="#estimate">Estimate</a>
+        <a href="#posts">Posts</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell" id="top">
+    <div class="intro">
+      <h1>Windows to Omarchy</h1>
+      <p>X post drafts and media about choosing which apps to bring when you switch.</p>
+    </div>
+    <section class="section" id="video" aria-labelledby="video-title">
+      <h2 class="section-heading" id="video-title">Project video</h2>
+      <div class="pair">
+        <figure>
+          <video controls playsinline preload="metadata" poster="video-preview.jpg" aria-label="Windows to Omarchy app migration, 2 minutes 15 seconds">
+            <source src="omarchy-app-compatibility.mp4" type="video/mp4">
+            <p>Your browser can open the video from the download link below.</p>
+          </video>
+          <figcaption><a class="media-action" href="omarchy-app-compatibility.mp4" download>Download MP4 · 2:15</a></figcaption>
+        </figure>
+        <article class="post post--latest">
+          <h3>Latest video post</h3>
+          <p class="post-text">“Which of my apps can I bring to Linux?”
+
+I’m building a Windows → Omarchy scanner to help answer that before you switch. In the video, I show what passed in VM tests and how I got to an estimate of 20–40 minutes saved on a 10-app move. I still need to time a real migration.</p>
+          <button type="button" hidden>Copy post</button>
+        </article>
+      </div>
+    </section>
+    <section class="section" id="estimate" aria-labelledby="estimate-title">
+      <h2 class="section-heading" id="estimate-title">Time-savings estimate</h2>
+      <div class="pair">
+        <figure>
+          <img src="time-saved.png" alt="Windows to Omarchy migration graphic. Estimated hands-on time saved for 10 apps is 20–40 minutes. Benchmark pending." loading="lazy" width="1672" height="941">
+          <figcaption><a class="media-action" href="time-saved.png" download>Download graphic</a></figcaption>
+        </figure>
+        <div class="stack">
+          <article class="post">
+            <h3>Post for the graphic</h3>
+            <p class="post-text">How much time could my Windows → Omarchy scanner save? My rough estimate is 20–40 minutes of hands-on work for a 10-app move. It gathers your app list, suggests Linux alternatives, flags gaps, and lets you approve installs in one pass. A real migration benchmark is next.</p>
+            <button type="button" hidden>Copy post</button>
+          </article>
+          <article class="post">
+            <h3>Short estimate post</h3>
+            <p class="post-text">My rough estimate: a 10-app Windows → Omarchy move could save 20–40 minutes of hands-on work. The scanner gathers your apps, surfaces Linux alternatives and compatibility gaps, and lets you approve supported installs in one pass. I still need to benchmark a real migration.</p>
+            <button type="button" hidden>Copy post</button>
+          </article>
+        </div>
+      </div>
+    </section>
+    <section class="section" id="posts" aria-labelledby="posts-title">
+      <h2 class="section-heading" id="posts-title">Build and testing posts</h2>
+      <div class="posts">
+        <article class="post">
+          <h3>Omarchy 4.6.0 build</h3>
+          <p class="post-text">I built a custom Omarchy 4.6.0 ISO for the Windows → Linux migration tool I’m working on. It passed two QEMU tests: a clean install and an install that brought over a migration bundle. The first-login setup applied the saved appearance, and rollback restored it.</p>
+          <button type="button" hidden>Copy post</button>
+        </article>
+        <article class="post">
+          <h3>App compatibility</h3>
+          <p class="post-text">“Will my apps work on Linux?” is a question worth answering before you switch. The scanner now offers choices like Photoshop → GIMP and flags gaps like local Power BI authoring. You can pick an alternative, keep Windows for that app, skip it, or decide later.</p>
+          <button type="button" hidden>Copy post</button>
+        </article>
+        <article class="post">
+          <h3>App installation tests</h3>
+          <p class="post-text">The app install flow passed in a VM: Omarchy asked for approval, installed GIMP from Arch and OBS Studio from verified Flathub, then skipped both on a rerun. The Windows scanner builds for x64. Running it on a real Windows machine is still on my test list.</p>
+          <button type="button" hidden>Copy post</button>
+        </article>
+        <article class="post">
+          <h3>Earlier one-minute video caption</h3>
+          <p class="post-text">The part of switching to Linux I keep coming back to: what happens to my apps? Here’s a minute on how I’m handling it in Omarchy. My rough guess is 20–40 minutes less hands-on work for a 10-app move. I still need to time a real one.</p>
+          <button type="button" hidden>Copy post</button>
+        </article>
+      </div>
+    </section>
+    <p class="visually-hidden" id="copy-status" role="status"></p>
+  </main>
+  <script>
+    const status = document.getElementById('copy-status');
+    for (const button of document.querySelectorAll('.post button')) {
+      const post = button.closest('.post');
+      const heading = post.querySelector('h3').textContent;
+      const content = post.querySelector('.post-text');
+      button.setAttribute('aria-label', 'Copy ' + heading);
+      button.hidden = false;
+      let reset;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(content.textContent.trim());
+          button.textContent = 'Copied';
+          status.textContent = heading + ' copied.';
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(content);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = 'Text selected';
+          status.textContent = 'Text selected. Use your system copy shortcut.';
+        }
+        clearTimeout(reset);
+        reset = setTimeout(() => { button.textContent = 'Copy post'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>

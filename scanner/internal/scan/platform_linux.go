@@ -11,10 +11,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
 )
 
 func platform(ctx context.Context, commands execx.Runner, r *Result, home string) map[string]bool {
+	r.ThemeName = currentThemeName(home)
 	desktop := strings.ToLower(os.Getenv("XDG_CURRENT_DESKTOP"))
 	key := "picture-uri"
 	if strings.Contains(output(ctx, commands, "gsettings", "get", "org.gnome.desktop.interface", "color-scheme"), "prefer-dark") {
@@ -151,7 +153,38 @@ func platform(ctx context.Context, commands execx.Runner, r *Result, home string
 			break
 		}
 	}
-	return installedFrom(output(ctx, commands, "pacman", "-Qqe"), output(ctx, commands, "apt-mark", "showmanual"), output(ctx, commands, "dnf", "repoquery", "--userinstalled", "--qf", "%{name}"), output(ctx, commands, "flatpak", "list", "--app", "--columns=application"))
+	packages := []struct{ source, label, output string }{
+		{"pacman", "Pacman", output(ctx, commands, "pacman", "-Qqe")},
+		{"apt", "APT", output(ctx, commands, "apt-mark", "showmanual")},
+		{"dnf", "DNF", output(ctx, commands, "dnf", "repoquery", "--userinstalled", "--qf", "%{name}")},
+		{"flatpak", "Flatpak", output(ctx, commands, "flatpak", "list", "--app", "--columns=application")},
+	}
+	installed := map[string]bool{}
+	seen := map[string]bool{}
+	for _, group := range packages {
+		for _, name := range strings.Fields(group.output) {
+			installed[strings.ToLower(name)] = true
+			id := group.source + ":" + name
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			app := apps.Detected{ID: id, Name: name, Publisher: group.label}
+			if entry, ok := apps.Match(apps.Catalog(), app); ok {
+				app.Name = entry.Name
+			}
+			r.DetectedApps = append(r.DetectedApps, app)
+		}
+	}
+	return installed
+}
+
+func currentThemeName(home string) string {
+	data, err := os.ReadFile(filepath.Join(home, ".local/state/omarchy/current/theme.name"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(data))
 }
 
 func storageMode(devices string) string {

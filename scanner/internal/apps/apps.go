@@ -92,6 +92,12 @@ func Match(catalog []Entry, app Detected) (Entry, bool) {
 			return strings.EqualFold(alias, app.ID) ||
 				(app.Publisher != "" && strings.EqualFold(alias, "name:"+app.Publisher+"|"+app.Name))
 		})
+		if source, name, ok := strings.Cut(app.ID, ":"); ok {
+			for _, route := range entry.Routes {
+				match = match || (route.Package != "" && strings.EqualFold(route.Package, name) &&
+					(source == "pacman" && route.Kind == "arch" || source == "flatpak" && route.Kind == "flatpak"))
+			}
+		}
 		if match {
 			if matched.ID != "" {
 				return Entry{}, false

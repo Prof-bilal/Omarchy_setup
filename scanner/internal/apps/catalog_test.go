@@ -54,3 +54,17 @@ func TestInstalledMappingMatchesCatalog(t *testing.T) {
 		}
 	}
 }
+
+func TestLinuxPackageSourcesMatchOnlyVerifiedRoutes(t *testing.T) {
+	for _, app := range []Detected{
+		{ID: "pacman:git", Name: "git", Publisher: "Pacman"},
+		{ID: "flatpak:com.obsproject.Studio", Name: "OBS Studio", Publisher: "Flatpak"},
+	} {
+		if entry, ok := Match(Catalog(), app); !ok || entry.ID == "" {
+			t.Errorf("verified package route not matched for %+v: %q, %v", app, entry.ID, ok)
+		}
+	}
+	if _, ok := Match(Catalog(), Detected{ID: "pacman:unlisted-app", Name: "unlisted-app"}); ok {
+		t.Fatal("unlisted package was assigned a verified app route")
+	}
+}

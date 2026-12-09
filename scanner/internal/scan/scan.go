@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/apps"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/engine"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/execx"
 	"github.com/Prof-bilal/Omarchy_setup/scanner/internal/profile"
@@ -75,6 +76,11 @@ func (c Collector) Scan(ctx context.Context, req engine.ScanRequest) (Result, er
 		return r, err
 	}
 	installed := platform(ctx, commands, &r, home)
+	for _, detected := range r.DetectedApps {
+		if entry, ok := apps.Match(apps.Catalog(), detected); ok {
+			installed[entry.ID] = true
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return r, err
 	}

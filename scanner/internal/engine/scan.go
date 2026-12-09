@@ -39,6 +39,7 @@ type ProgressEvent struct {
 type Inventory struct {
 	DetectedApps  []apps.Detected
 	SourceVersion string
+	ThemeName     string
 	Setup         profile.Setup
 	Style         profile.Style
 	Wallpaper     string
