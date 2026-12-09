@@ -10,7 +10,7 @@ This strategy covers the existing implementation and its planned evolution. The 
 4. Verify file payload bytes and metadata contract before publishing and before restoring.
 5. Keep Linux distro policy and Windows APIs outside the portable engine.
 6. Make retry/cancel behavior predictable after process interruption.
-7. Ensure GUI is a thin client of Go services and does not leak secrets.
+7. Keep CLI decisions explicit and do not leak secrets in output or logs.
 
 ## Test layers
 
@@ -80,19 +80,17 @@ Cross-adapter invariants: plan is side-effect free; every action is typed and us
 ### 6. CLI and service contract tests
 
 - Old flags, prompts, exit codes and bundle default remain stable.
-- New CLI and GUI service use the same Go operations.
+- CLI commands use the same Go operations.
 - Partial scan and diagnostics survive serialization.
 - Command timeout, cancellation and redaction are enforced.
 - `status`, `retry`, `rollback-theme` retain legacy behavior while new operation state uses versioned, digest-bound records.
 
-### 7. GUI tests
+### 7. CLI usability and safety checks
 
-- Component tests for all ten screens and all idle/loading/partial/error/canceled/success states.
-- End-to-end keyboard-only scan to verified backup; screen reader labels/live status; visible focus; contrast and zoom.
-- UI can only request typed actions; backend revalidates stale or manipulated inputs.
+- Help text shows the scan, export, verify, plan, and restore sequence with concrete examples.
 - Unknown compatibility never defaults to install or substitution.
-- Sensitive content defaults off; passphrases do not enter logs, browser console, persisted state, telemetry or crash reports.
-- Cancel and retry render accurate operation state and rollback limitations.
+- Sensitive content defaults off; passphrases do not enter logs or error output.
+- Cancellation and retry report operation state and rollback limitations accurately.
 
 ### 8. End-to-end and platform matrix
 
@@ -107,7 +105,7 @@ Cross-adapter invariants: plan is side-effect free; every action is typed and us
 
 - Go format, vet/static analysis, unit/fuzz seed corpus, schema parity and cross-compile checks.
 - Native Windows job for Windows scanner tests; Linux jobs for core and adapter fakes; VM integration jobs scheduled or release-gated.
-- Frontend lint/typecheck/unit/accessibility checks and Wails packaging smoke build on supported desktop systems.
+- Native CLI scan/export tests on Windows, Linux, and macOS runners; restore each source bundle in Ubuntu and Fedora QEMU guests.
 - Dependency/license audit, SBOM, secret scanning, signed artifacts and manifest compatibility fixtures.
 - Do not make Windows cross-compilation stand in for native behavior tests. Do not make a passing fake command test stand in for package-manager VM tests.
 
@@ -117,9 +115,9 @@ Cross-adapter invariants: plan is side-effect free; every action is typed and us
 
 No bundle reports verified unless every selected ordinary payload and optional encrypted payload passes integrity checks, manifest validation and completeness/omissions reporting.
 
-### First desktop release
+### First CLI release
 
-GUI and CLI share engine services; accessible scan/review/export journey; no destructive disk operations; old Omarchy CLI/bundles remain supported.
+Native CLI scan/export on Windows, Linux, and macOS; verified bundles restore in supported Ubuntu and Fedora VMs; no destructive disk operations; old Omarchy CLI/bundles remain supported.
 
 ### First universal restore release
 

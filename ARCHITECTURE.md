@@ -1,6 +1,6 @@
 # Migration Toolkit Architecture
 
-**Status:** Target architecture. The Phase 0 baseline, Phase 1 engine interfaces, and Phase 2 portable manifest contract are implemented; backup payload services, GUI, and multi-distro restoration remain planned.
+**Status:** CLI-first migration engine. Source scanning, portable bundles, backup payload services, restore orchestration, and Omarchy/Ubuntu/Fedora adapters are implemented to varying levels of runtime evidence.
 **Source of truth:** The current implementation and [CODEBASE_AUDIT.md](CODEBASE_AUDIT.md). The system today is an Omarchy/Arch migration prototype with a Go scanner CLI, version-1 setup/style JSON, an optional age vault, a Linux-only Omarchy restore command and a Gunner integration. `web/` is a Next.js concept site, not an application UI.
 
 ## Goals and constraints
@@ -13,8 +13,7 @@ The initial data scope should be explicit: app inventory, selected developer too
 
 ```mermaid
 flowchart TB
-  UI[Wails + React/TypeScript] --> App[Application services]
-  CLI[CLI commands] --> App
+  CLI[CLI commands] --> App[Application services]
   App --> Engine[Migration engine]
   Engine --> Scan[Source scanner interfaces]
   Engine --> Plan[Compatibility planner]
@@ -35,13 +34,13 @@ flowchart TB
 
 | Layer | Owns | Must not own |
 |---|---|---|
-| Presentation (CLI, Wails UI) | Inputs, user review, rendering, progress display, cancellation request | Migration rules, package mapping, path validation, restore behavior |
+| Presentation (CLI) | Inputs, user review, rendering, progress display, cancellation request | Migration rules, package mapping, path validation, restore behavior |
 | Application services | Use cases and boundary validation; coordinate scan/export/plan/restore | OS-specific probing, arbitrary shell execution, UI state |
-| Core engine (`internal/engine`) | Use case orchestration, selection, planning, manifest lifecycle, progress and safe resume | Wails, terminal prompts, distro command strings, Windows registry APIs |
+| Core engine (`internal/engine`) | Use case orchestration, selection, planning, manifest lifecycle, progress and safe resume | Terminal prompts, distro command strings, Windows registry APIs |
 | Domain contracts (`internal/manifest`, app catalog) | Stable portable types, validation, IDs, compatibility evidence | Source-specific raw structures or package manager invocations |
 | Source adapters | Windows platform inventory and file access; optional Linux source inventory | Target-side installation decisions |
 | Payload services | Safe selection, streaming, hashes, encrypted sensitive payload separation, verification | App compatibility or distro policy |
-| Target adapters | Capabilities, package/runtime/config actions, privilege and target policy | GUI presentation or manifest-authored commands |
+| Target adapters | Capabilities, package/runtime/config actions, privilege and target policy | CLI presentation or manifest-authored commands |
 | Integrations | Optional installer handoff such as Gunner/cidata | Core format ownership |
 
 Keep adapter interfaces narrow and typed. Do not build a generic plugin framework until real third-party adapters are required. All external command use must go through a context-aware command runner with explicit executable, argument vector, timeout, cancellation, redaction and captured result; never use a shell for manifest values.
@@ -59,7 +58,7 @@ The initial public application service should support:
 - `Resume(ctx, operationID)` only when the recorded source/bundle digest matches the operation state.
 - `Cancel(operationID)` as cooperative cancellation. A canceled write must leave no bundle that looks complete.
 
-CLI and Wails call these services. UI does not compute checksums, map packages or directly access the registry/filesystem. Progress uses structured events with stable phase/item IDs, safe messages and totals where known; never send secret contents through UI events.
+CLI calls these services. The CLI does not duplicate checksums, package mapping, registry probing, or filesystem policy owned by the engine and adapters.
 
 ### Source scanner interfaces
 
@@ -113,7 +112,6 @@ scanner/                         # Go module initially, to avoid an immediate mo
 schemas/                         # canonical JSON Schema and fixtures
 integrations/omarchy-gunner/     # move only after compatibility path is planned
 web/                             # marketing site remains independent
- desktop/                         # Wails app and React/TS UI, or scanner/desktop
 ```
 
 Do not move existing directories as a first step. Add new packages, adapt existing code, then relocate only when import boundaries are proven and an explicit compatibility plan exists.
@@ -125,5 +123,5 @@ Do not move existing directories as a first step. Add new packages, adapt existi
 3. Bundle layout: directory of content-addressed blobs versus archive. Favor streamed directory bundles initially if they fit cidata portability; avoid archive extraction risk. The choice must include atomic publication and verification semantics.
 4. Secret categories and whether AI configs are sensitive by default. Keep secret payload encrypted separately from ordinary file payload.
 5. Ubuntu/Fedora release matrix and package policy; package installation must be opt-in and must not imply package license transfer.
-6. Wails app packaging/signing, update channel and whether the marketing Next.js app shares any components.
+6. CLI packaging, signing and update channel.
 7. Module path migration. Defer until APIs are stable; module currently embeds Omarchy in its import path.

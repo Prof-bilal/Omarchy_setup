@@ -9,7 +9,7 @@ Go 1.26 or newer is required. From the repository root:
 ```sh
 cd scanner
 # Linux: install GTK 3 and WebKitGTK 4.1 development libraries first.
-go test -tags desktop,production,webkit2_41 ./...
+go test ./...
 go build -o omarchy-scan ./cmd/omarchy-scan
 GOOS=windows GOARCH=amd64 go build -o omarchy-scan.exe ./cmd/omarchy-scan
 ./omarchy-scan --out /path/to/cidata
@@ -19,20 +19,18 @@ On Windows, run `omarchy-scan.exe --out E:\` from PowerShell, with your volume l
 
 The export creates `omarchy-setup/` next to the existing Gunner unattended-install files. Create `user_configuration.json` and `user_credentials.json` using the [Gunner autoinstall guide](https://github.com/omacom/omarchy-iso/blob/quattro/docs/autoinstall.md). Verify the install configuration selects the intended target disk. The migration handoff applies to installs that create the user during installation. Treat the whole volume as sensitive when the base installer configuration includes credentials.
 
-### Desktop app (work in progress)
+### CLI migration workflow
 
-The separate Wails app is in `scanner/cmd/omarchy-desktop`. It scans locally, lets you choose detected applications and source-home-relative file paths with a native file picker, exports and verifies a portable bundle, and previews a Linux target restore. The bundle can be moved to the destination; restore execution is supported only when the app runs on that Linux target. Windows and macOS can scan/export but cannot execute Linux restore actions.
-
-Build the frontend before running the app. On Linux install GTK 3 and WebKitGTK 4.1 development libraries first (`libgtk-3-dev` and `libwebkit2gtk-4.1-dev` on Ubuntu):
+Use `omarchy-scan -help` to inspect available options. A typical cross-platform migration exports a verified bundle on the source operating system, then transfers it to the Linux target:
 
 ```sh
-cd scanner/cmd/omarchy-desktop/frontend
-npm ci && npm run build
-cd ../../..
-go run -tags desktop,production,webkit2_41 ./cmd/omarchy-desktop
+cd scanner
+go build -o omarchy-scan ./cmd/omarchy-scan
+./omarchy-scan --bundle --files 'Documents,Projects' --out /path/to/output
+./omarchy-scan --inspect-bundle /path/to/output/migration-bundle
 ```
 
-On Windows and macOS, use the same frontend commands and run `go run -tags desktop,production ./cmd/omarchy-desktop` from `scanner/`. File selection starts empty and accepts selections from the source-home browser, native file/folder pickers, or one source-relative path per line. The browser omits symlinks and special files; the selection screen estimates payload size and shows entries omitted by export policy. App review uses the bundled catalog to show route sources and verification dates, while unknown apps remain visible. Sensitive content is a separate opt-in encrypted vault with passphrase confirmation; the backend collects only its existing allowlisted SSH, Git identity and supported AI configuration entries. On Linux targets, the summary offers a separate passphrase-protected import; it checks the payload digest and never overwrites existing files. Installable packages, full developer inventory review, durable compatibility decisions, and real-bridge UI end-to-end acceptance remain open.
+On Windows, run `omarchy-scan.exe` from PowerShell. The Linux target restore command previews the plan and requires explicit approval before applying it. No desktop application is currently shipped.
 
 ### CLI compatibility contract
 

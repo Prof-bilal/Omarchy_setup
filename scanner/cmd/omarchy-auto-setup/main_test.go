@@ -225,9 +225,9 @@ func TestNativePackageRestore(t *testing.T) {
 	}
 }
 
-func TestNativeWindowsSourceBundle(t *testing.T) {
+func TestNativeSourceBundle(t *testing.T) {
 	distro := os.Getenv("OMARCHY_NATIVE_RESTORE_TEST")
-	bundleDir := os.Getenv("OMARCHY_WINDOWS_SOURCE_BUNDLE")
+	bundleDir := os.Getenv("OMARCHY_SOURCE_BUNDLE")
 	if distro == "" || bundleDir == "" {
 		t.Skip("Windows-source restore test is opt-in inside the disposable target VM")
 	}
@@ -241,7 +241,7 @@ func TestNativeWindowsSourceBundle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if inspected.Manifest.Source.OS != "windows" || len(inspected.Manifest.Selection.Files) != 1 {
+	if inspected.Manifest.Source.OS != os.Getenv("OMARCHY_SOURCE_OS") || len(inspected.Manifest.Selection.Files) != 1 {
 		t.Fatalf("unexpected imported source bundle: OS=%q files=%d", inspected.Manifest.Source.OS, len(inspected.Manifest.Selection.Files))
 	}
 	const relativePath = ".omarchy-cross-platform-proof"
@@ -292,18 +292,18 @@ func TestNativeWindowsSourceBundle(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := run(context.Background(), args); err != nil {
-		t.Fatalf("restore Windows-produced bundle: %v", err)
+		t.Fatalf("restore source-produced bundle: %v", err)
 	}
 	data, err = os.ReadFile(targetPath)
 	if err != nil || string(data) != "windows source fixture\n" {
-		t.Fatalf("restored Windows file = %q, %v", data, err)
+		t.Fatalf("restored source file = %q, %v", data, err)
 	}
 	if err := run(context.Background(), args); err != nil {
 		t.Fatalf("idempotent retry of Windows-produced bundle: %v", err)
 	}
-	if marker := os.Getenv("OMARCHY_WINDOWS_SOURCE_RESULT"); marker != "" {
+	if marker := os.Getenv("OMARCHY_SOURCE_RESULT"); marker != "" {
 		if err := os.WriteFile(marker, []byte("passed\n"), 0600); err != nil {
-			t.Fatalf("write Windows-source restore marker: %v", err)
+			t.Fatalf("write source restore marker: %v", err)
 		}
 	}
 }

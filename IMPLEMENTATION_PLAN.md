@@ -18,8 +18,8 @@ flowchart TD
   P1 --> P2[2 Portable manifest]
   P2 --> P3[3 Windows scanner adapter]
   P2 --> P4[4 Backup + verification]
-  P1 --> P5[5 Wails shell]
-  P3 --> P6[6 GUI scan/review connection]
+  P1 --> P5[5 CLI-first workflow]
+  P3 --> P6[6 CLI scan/review/export]
   P4 --> P6
   P2 --> P7[7 Restore orchestration]
   P7 --> P8[8 Omarchy adapter]
@@ -31,7 +31,7 @@ flowchart TD
   P10 --> P11
 ```
 
-Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin after the service DTOs are agreed; real data connection follows the engine and backup APIs. Ubuntu and Fedora can proceed independently after the target contract, but Ubuntu is the first non-Omarchy proof.
+Phases 3 and 4 can proceed in parallel after phase 2. The CLI workflow exercises source scanning, review, export, and restore. Ubuntu and Fedora can proceed independently after the target contract, with Ubuntu the first non-Omarchy proof.
 
 ## Phase 0 — Preserve existing behavior and establish a baseline
 
@@ -131,45 +131,29 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 **Definition of done:** Verified bundle inspector can reject corruption; no destructive operation is required to create backup; omissions and verification result are visible; Windows and Linux filesystem tests pass.
 
-## Phase 5 — Create Wails desktop shell
+## Phase 5 — Desktop shell (removed from V1 scope)
 
-**Status:** Wails v2 + React shell and native Go bindings are implemented in `scanner/cmd/omarchy-desktop`; the correctly tagged app builds natively on Linux, Windows, Intel macOS and Apple Silicon macOS. Typed frontend method/event contracts and a Playwright keyboard test cover all ten screens with heading focus and current-step announcements; installable packaging and screen-reader acceptance remain pending. CI runs the desktop UI journey. CI uses the required `desktop,production` tags.
+**Status:** Removed from V1 scope. The Wails app, frontend, dependencies, and desktop CI jobs were deleted. Reconsider a graphical interface after the CLI workflow is validated end to end.
 
-**Objective:** Build an installable desktop shell and typed Go-to-React boundary, initially with mock services.
+## Phase 6 — CLI migration workflow and verified backup
 
-**Existing files to modify:** `web/package.json`, `web/tsconfig.json`, `web/AGENTS.md`, `web/DESIGN.md` only if intentionally sharing code; otherwise leave marketing site independent. Root `.gitignore` for Wails outputs as required.
+**Status:** Existing CLI supports scanning, selected file export, verified bundle inspection, restore planning and approved restore. The workflow will run the CLI natively on Windows, Linux, and macOS runners and restore each bundle in Ubuntu and Fedora QEMU VMs.
 
-**New files:** `desktop/` Wails entry/config, React + TypeScript frontend, generated/contract DTOs, accessibility and UI tests, platform packaging config.
-
-**Dependencies:** Phase 1 service DTO draft; choose Wails version, supported desktop OSes and signing strategy. No scanner/backup dependency for shell scaffolding.
-
-**Acceptance criteria:** App launches on supported Windows and Linux dev environments; frontend invokes only typed application methods; mock service can drive scan, progress and errors; keyboard and screen-reader flow covers all ten screens at shell level. No migration business rules in TypeScript. Existing `web/` marketing page remains independently buildable.
-
-**Test cases:** Component tests for all states, keyboard navigation, focus management, stale operation ID rejection, offline/empty/error state, no secret in browser console/logs, Wails build smoke test on selected platforms.
-
-**Risks:** Wails platform packaging and WebView availability/signing differ. Avoid importing the whole Next.js server app into Wails. Generated type drift needs CI enforcement.
-
-**Definition of done:** Wails shell builds in declared dev matrix; frontend has accessible screen skeletons and fake service tests; no real migration action is exposed prematurely.
-
-## Phase 6 — Connect GUI to scan, review, plan and verified backup
-
-**Status:** Scan, app/runtime/repository inclusion choices, a source-root-bounded file browser and native file/folder selection, policy-aligned file count/size estimates, opt-in encrypted sensitive vault export, bundle inspection, target-side planning, explicit restore approval, progress/cancel, shared durable restore state, and separately approved no-overwrite Linux vault import are connected. Go revalidates developer selections against a fresh scan. Five Playwright checks cover the mock workflow, keyboard navigation and explicit developer selections. A native Windows-source bundle passed Ubuntu 24.04 and Fedora 44 VM restore in run `47991889345`. Remaining work: compatibility decision UI and real-bridge desktop acceptance.
-
-**Objective:** Deliver the first real desktop journey using the shared Go engine: scan Windows, review inventory/selections, choose destination, export and verify.
+**Objective:** Make the source scan/export and target restore usable and provable through documented CLI commands.
 
 **Existing files to modify:** `scanner/cmd/omarchy-scan/` to call engine services; scanner source packages; possibly `web/DESIGN.md` only for shared visual references.
 
-**New files:** GUI bindings/services for scan/selection/plan/export; screen components for requirements in `GUI_DESIGN.md`; end-to-end UI fixtures.
+**New files:** CLI end-to-end VM workflow and fixtures for supported source/target OS combinations.
 
-**Dependencies:** Phases 2–5 and Windows scanner/backup services (phases 3–4).
+**Dependencies:** Phases 2–4 and Windows scanner/backup services.
 
-**Acceptance criteria:** Ten-screen flow can display partial scan, application/developer inventory, user-selected files/settings, target choice, compatibility preview and backup verification. Desktop and CLI use the same Go services. UI does not contain path/hash/package policy. Bundle can be inspected offline.
+**Acceptance criteria:** Native CLI exports a selected fixture from Windows, Linux, and macOS; each bundle passes integrity inspection and restores in supported Ubuntu/Fedora target VMs without replacing existing files.
 
-**Test cases:** UI-to-service contract tests; stale selection and changed source; partial scan; unknown apps; omitted files; sensitive-data default-off; cancellation; destination conflict; verified/corrupted bundle; keyboard full journey.
+**Test cases:** Native source export, bundle integrity, cross-platform bundle transport, target restore, conflict preservation, and idempotent retry in Ubuntu/Fedora VMs.
 
-**Risks:** UI may imply data completeness beyond scanner coverage. Gate labels and completion status on backend diagnostics; keep unsupported items prominent.
+**Risks:** Native CI runners validate OS-specific source behavior, while QEMU guests validate Linux target behavior; they do not replace tests on users' exact hardware or filesystems.
 
-**Definition of done:** User can scan and export a verified bundle using the desktop app and CLI; selected content is identical for equivalent input; all UI decisions are revalidated in Go.
+**Definition of done:** All six source-to-target matrix combinations pass in CI and CLI instructions cover scan, export, inspect, restore approval, and recovery.
 
 ## Phase 7 — Add platform-independent restore orchestration
 
@@ -179,7 +163,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 **New files:** `scanner/internal/restore/` planner/orchestrator/state; `scanner/internal/target/` contracts/capability types; generic preflight/report; fake target tests.
 
-**Dependencies:** Phases 1–2 and verified bundle from phase 4. GUI restore progress can remain mocked until adapter is ready.
+**Dependencies:** Phases 1–2 and verified bundle from phase 4.
 
 **Acceptance criteria:** Core restore orchestration has no package-manager or Omarchy imports. It validates all input before side effects, creates dry-run plans, requires approval, records each typed action, supports safe retry, and binds operation state to bundle digest and target identity. No imported script/config auto-execution or destructive disk action.
 
@@ -223,7 +207,7 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 **Risks:** Ubuntu package names, Snap/Flatpak policy, desktop environments and release support vary. Freeze a narrow release matrix before claims; never assume apt alone covers app availability.
 
-**Definition of done:** Automated VM tests on supported release pass; GUI and CLI can produce and execute a reviewed Ubuntu plan; adapter-specific side effects are documented.
+**Definition of done:** Automated VM tests on supported release pass; CLI can produce and execute a reviewed Ubuntu plan; adapter-specific side effects are documented.
 
 ## Phase 10 — Implement Fedora adapter
 
@@ -321,8 +305,8 @@ Phases 3 and 4 can proceed in parallel after phase 2. The GUI shell can begin af
 
 ## Cross-phase dependency and delivery notes
 
-- Phases 3 and 4 are parallelizable after schema decisions; phase 5 can build mock UI concurrently after service DTO freeze.
+- Phases 3 and 4 are parallelizable after schema decisions; phase 5 is out of scope for V1.
 - Phases 8–10 depend on stable restore contract; Ubuntu then Fedora is recommended so at least two package ecosystems exercise it.
-- Phase 6 should not promise restore until phases 7–10 land; early GUI release can support verified backup and preview only.
+- Phase 6 should not promise restore until phases 7–10 land; early CLI support can offer verified backup and preview only.
 - Complexity: phases 0–2 M/L, phases 3–4 L/XL, phases 5–6 L/XL, phase 7 L, each target adapter M/L, phase 11 L/XL.
 - Timeline should be estimated from a staffed project after phase 0. A solo engineer should expect several months, not a short rewrite; test infrastructure and Windows VM access are critical path dependencies.

@@ -8,28 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  desktop-ui:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: scanner/cmd/omarchy-desktop/frontend/package-lock.json
-      - name: Install desktop frontend dependencies
-        working-directory: scanner/cmd/omarchy-desktop/frontend
-        run: npm ci
-      - name: Audit and build desktop frontend
-        working-directory: scanner/cmd/omarchy-desktop/frontend
-        run: npm audit && npm run build
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-        working-directory: scanner/cmd/omarchy-desktop/frontend
-      - name: Test keyboard and target restore journeys
-        run: npm run test:e2e
-        working-directory: scanner/cmd/omarchy-desktop/frontend
-
   test:
     strategy:
       fail-fast: false
@@ -37,53 +15,28 @@ jobs:
         include:
           - os: ubuntu-24.04
             packages: ./...
-            tags: -tags desktop,production,webkit2_41
             cgo_ldflags: ''
           - os: windows-latest
-            packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan ./cmd/omarchy-desktop
-            tags: -tags desktop,production
+            packages: ./internal/source/windows ./internal/scan ./internal/selection ./internal/payload ./internal/bundle ./cmd/omarchy-scan
             cgo_ldflags: ''
           - os: macos-latest
-            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
-            tags: -tags desktop,production
+            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan
             cgo_ldflags: -framework UniformTypeIdentifiers -mmacosx-version-min=10.13
           - os: macos-15-intel
-            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan ./cmd/omarchy-desktop
-            tags: -tags desktop,production
+            packages: ./internal/source/macos ./internal/scan ./cmd/omarchy-scan
             cgo_ldflags: -framework UniformTypeIdentifiers -mmacosx-version-min=10.13
     runs-on: ${{ matrix.os }}
     env:
       CGO_LDFLAGS: ${{ matrix.cgo_ldflags }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: scanner/cmd/omarchy-desktop/frontend/package-lock.json
-      - name: Build desktop frontend assets
-        working-directory: scanner/cmd/omarchy-desktop/frontend
-        run: npm ci && npm audit && npm run build
       - uses: actions/setup-go@v7
         with:
           go-version: 1.26.x
           cache-dependency-path: scanner/go.sum
-      - name: Install Linux desktop build libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
-      - run: go test ${{ matrix.tags }} ${{ matrix.packages }}
+      - run: go test ${{ matrix.packages }}
         working-directory: scanner
         shell: bash
-      - name: Build native desktop executable
-        run: go build ${{ matrix.tags }} -o "omarchy-migration$(go env GOEXE)" ./cmd/omarchy-desktop
-        working-directory: scanner
-        shell: bash
-      - uses: actions/upload-artifact@v6
-        with:
-          name: omarchy-migration-${{ runner.os }}-${{ runner.arch }}
-          path: scanner/omarchy-migration*
-          if-no-files-found: error
-          retention-days: 14
       - name: Run native Windows preflight smoke test
         if: runner.os == 'Windows'
         working-directory: scanner

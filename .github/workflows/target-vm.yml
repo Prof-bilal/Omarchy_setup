@@ -1,4 +1,4 @@
-name: Target VM restore
+name: Cross-platform CLI migration VM
 
 on:
   workflow_dispatch:
@@ -13,49 +13,75 @@ permissions:
   contents: read
 
 jobs:
-  windows-source:
-    runs-on: windows-latest
+  source-bundle:
+    strategy:
+      fail-fast: false
+      matrix:
+        source:
+          - name: windows
+            runner: windows-latest
+            source_os: windows
+          - name: linux
+            runner: ubuntu-24.04
+            source_os: linux
+          - name: macos
+            runner: macos-latest
+            source_os: darwin
+    runs-on: ${{ matrix.source.runner }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v7
         with:
           go-version: 1.26.x
           cache-dependency-path: scanner/go.sum
-      - name: Export a native Windows source bundle
+      - name: Export a native source bundle (Windows)
+        if: matrix.source.name == 'windows'
+        working-directory: scanner
         shell: pwsh
+        env:
+          EXPECTED_SOURCE_OS: ${{ matrix.source.source_os }}
         run: |
           $ErrorActionPreference = 'Stop'
           $fixture = Join-Path $env:USERPROFILE '.omarchy-cross-platform-proof'
           [System.IO.File]::WriteAllText($fixture, "windows source fixture`n", [System.Text.UTF8Encoding]::new($false))
-          $output = Join-Path $env:RUNNER_TEMP 'windows-source-export'
-          New-Item -ItemType Directory -Path $output | Out-Null
-          Push-Location scanner
-          try {
-            go run ./cmd/omarchy-scan --non-interactive --yes --bundle --files .omarchy-cross-platform-proof --out $output
-          } finally { Pop-Location }
-          $manifest = Get-Content (Join-Path $output 'migration-bundle/manifest.json') -Raw | ConvertFrom-Json
-          if ($manifest.source.os -ne 'windows') { throw "Expected Windows source metadata; got $($manifest.source.os)" }
-          if ($manifest.selection.files.Count -ne 1 -or $manifest.selection.files[0].display_path -ne '.omarchy-cross-platform-proof') {
-            throw 'Windows bundle did not contain the selected proof file'
-          }
+          New-Item -ItemType Directory -Path source-export | Out-Null
+          go run ./cmd/omarchy-scan --non-interactive --yes --bundle --files .omarchy-cross-platform-proof --out source-export
+          $manifest = Get-Content source-export/migration-bundle/manifest.json -Raw | ConvertFrom-Json
+          if ($manifest.source.os -ne $env:EXPECTED_SOURCE_OS) { throw "Expected $env:EXPECTED_SOURCE_OS source, got $($manifest.source.os)" }
+      - name: Export a native source bundle (Linux/macOS)
+        if: matrix.source.name != 'windows'
+        working-directory: scanner
+        shell: bash
+        env:
+          EXPECTED_SOURCE_OS: ${{ matrix.source.source_os }}
+        run: |
+          set -euo pipefail
+          printf 'windows source fixture\n' > "$HOME/.omarchy-cross-platform-proof"
+          mkdir source-export
+          go run ./cmd/omarchy-scan --non-interactive --yes --bundle --files .omarchy-cross-platform-proof --out source-export
+          jq -e --arg os "$EXPECTED_SOURCE_OS" '.source.os == $os' source-export/migration-bundle/manifest.json >/dev/null
       - uses: actions/upload-artifact@v6
         with:
-          name: windows-source-bundle
-          path: ${{ runner.temp }}/windows-source-export/migration-bundle
+          name: ${{ matrix.source.name }}-source-bundle
+          path: scanner/source-export/migration-bundle
           if-no-files-found: error
           retention-days: 1
 
-  restore:
-    needs: windows-source
+  restore-in-linux-vm:
+    needs: source-bundle
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: ubuntu
+        source:
+          - windows
+          - linux
+          - macos
+        target:
+          - name: ubuntu
             image: ubuntu-24.04-minimal-cloudimg-amd64.img
             image_url: https://cloud-images.ubuntu.com/minimal/releases/noble/release/ubuntu-24.04-minimal-cloudimg-amd64.img
             sums_url: https://cloud-images.ubuntu.com/minimal/releases/noble/release/SHA256SUMS
-          - target: fedora
+          - name: fedora
             image: Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
             image_url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
             sums_url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-44-1.7-x86_64-CHECKSUM
@@ -64,17 +90,17 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/download-artifact@v6
         with:
-          name: windows-source-bundle
-          path: /tmp/windows-source-bundle
+          name: ${{ matrix.source }}-source-bundle
+          path: /tmp/source-bundle
       - name: Install VM tools
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf xorriso
       - name: Download and verify target image
         working-directory: /tmp
         env:
-          TARGET: ${{ matrix.target }}
-          IMAGE: ${{ matrix.image }}
-          IMAGE_URL: ${{ matrix.image_url }}
-          SUMS_URL: ${{ matrix.sums_url }}
+          TARGET: ${{ matrix.target.name }}
+          IMAGE: ${{ matrix.target.image }}
+          IMAGE_URL: ${{ matrix.target.image_url }}
+          SUMS_URL: ${{ matrix.target.sums_url }}
         run: |
           set -euo pipefail
           curl --fail --location --retry 5 --output "$IMAGE" "$IMAGE_URL"
@@ -84,16 +110,16 @@ jobs:
           else
             awk -v image="$IMAGE" '$2 == image || $2 == "*" image { print $1 "  " image; found=1 } END { if (!found) exit 1 }' CHECKSUMS | sha256sum -c -
           fi
-      - name: Run native package and file restore
+      - name: Restore the native source bundle in target VM
         run: |
           firmware=$(find /usr/share -type f -name OVMF.4m.fd -print -quit)
           if [[ -n "$firmware" ]]; then
             firmware=$(readlink -f -- "$firmware")
             test -s "$firmware"
-            bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware" "" /tmp/windows-source-bundle
+            bash omarchy-integration/test-target-vm.sh "${{ matrix.target.name }}" "/tmp/${{ matrix.target.image }}" "$firmware" "" /tmp/source-bundle
           else
             firmware=$(find /usr/share -type f \( -name OVMF_CODE_4M.fd -o -name OVMF_CODE.4m.fd \) -print -quit)
             vars=$(find "$(dirname "$firmware")" -type f \( -name OVMF_VARS_4M.fd -o -name OVMF_VARS.4m.fd \) -print -quit)
             test -s "$firmware" -a -s "$vars"
-            bash omarchy-integration/test-target-vm.sh "${{ matrix.target }}" "/tmp/${{ matrix.image }}" "$firmware" "$vars" /tmp/windows-source-bundle
+            bash omarchy-integration/test-target-vm.sh "${{ matrix.target.name }}" "/tmp/${{ matrix.target.image }}" "$firmware" "$vars" /tmp/source-bundle
           fi
